@@ -114,5 +114,36 @@ class ResearchTests(unittest.TestCase):
         rows=scenarios({"results":[analyze(candidate(),book(),T)]})
         self.assertTrue(rows)
         self.assertTrue(all(x["stack_size"] is None and x["state"]=="research_only" for x in rows))
+class RecipeTests(unittest.TestCase):
+    def data(self):
+        return {"recipes":[{"id":10,"item":2,"qty":2,"r":[[1,2],[1,1]],"prof":"Synthetic"}],"vendor":{"1":80}}
+    def test_vendor_and_duplicate_reagents(self):
+        from recipe_engine import evaluate
+        counts,rows,deps=evaluate(market(),self.data())
+        self.assertEqual(rows[0]["cost_at_minimum_quotes"],240)
+        self.assertEqual(rows[0]["theoretical_margin_before_deposits"],-50)
+        self.assertEqual(deps[1],1)
+        self.assertEqual(counts["recipes_priced"],1)
+    def test_missing_prices(self):
+        from recipe_engine import evaluate
+        data=self.data();data["recipes"][0]["r"]=[[999,1]]
+        counts,rows,_=evaluate(market(),data)
+        self.assertEqual(counts["missing_prices"],1)
+        self.assertEqual(rows,[])
+    def test_non_item(self):
+        from recipe_engine import evaluate
+        data=self.data();data["recipes"][0]["item"]=None
+        counts,rows,deps=evaluate(market(),data)
+        self.assertEqual(counts["non_item_recipes"],1)
+        self.assertEqual(deps[1],1)
+    def test_cache_reuses_fetch(self):
+        from recipe_engine import load_recipes
+        from unittest.mock import patch
+        import tempfile,os
+        with tempfile.TemporaryDirectory() as d:
+            with patch.dict(os.environ,{"AH_RECIPE_CACHE":d+"/recipes.json"}), patch("recipe_engine.get",return_value=self.data()) as fetch:
+                self.assertEqual(load_recipes(),self.data())
+                self.assertEqual(load_recipes(),self.data())
+                self.assertEqual(fetch.call_count,1)
 if __name__=="__main__":
     unittest.main()
