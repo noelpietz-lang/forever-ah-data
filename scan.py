@@ -61,6 +61,12 @@ def main():
     selected={x["id"]:x for x in by_scale[:40]+by_unit[:20]+exploratory[:10] if x["ask"]<=1000000}
     report={"schema":2,"market":KEY,"source":BASE+"/data/","snapshot_ms":m["t"],"generated_at":now,"items_seen":len(m["items"]),"items_priced":priced,"signals_found":len(candidates),"published_candidates":len(selected),"candidate_limit_reason":"compact output; full overview screened; ranked by supported margin, flow and separate exploratory signals","fee_assumption":0.05,"budget_proxy_copper":1000000,"warning":"Discovery only. No stack size, order book, target-price demand, or deposits verified. No executable buy recommendations. Sales inferred.","candidates":list(selected.values())}
     save("opportunities.json",report)
+    try:
+        from recipe_engine import evaluate, load_recipes
+        counts, _, _ = evaluate(m, load_recipes())
+        save("recipe_status.json", {"market":KEY,"snapshot_ms":m["t"],"status":"ok",**counts,"warning":"Theoretical margins at minimum quotes, not executable trades or measured demand."})
+    except Exception as exc:
+        save("recipe_status.json", {"market":KEY,"snapshot_ms":m["t"],"status":"error","error":str(exc)[:250]})
     save("market_status.json",{"status":"ok","updated_at":now,"snapshot_ms":m["t"],"market":KEY,"items_seen":len(m["items"]),"items_priced":priced,"signals_found":len(candidates),"source":BASE+"/data/"})
 if __name__=="__main__":
     main()
