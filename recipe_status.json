@@ -1,0 +1,14 @@
+{
+  "market": "eu-2-110",
+  "snapshot_ms": 1796339919000,
+  "status": "ok",
+  "recipes_seen": 2494,
+  "recipes_priced": 1260,
+  "missing_prices": 1051,
+  "invalid_recipes": 0,
+  "non_item_recipes": 183,
+  "material_ids": 589,
+  "positive_theoretical_margins": 628,
+  "warning": "Theoretical margins at minimum quotes, not executable trades or measured demand.",
+  "github_cache_hit": false
+}
