@@ -1,0 +1,74 @@
+import unittest
+from copy import deepcopy
+from scan import scan, KEY
+from depth import analyze, DAY, BUDGET
+
+T=1796339919000
+HOUSE={"key":KEY,"region":"eu","grp":1,"faction":"alliance"}
+FIELDS=["ask","ask2","vol24","listed","value24","depth5","added24"]
+def market():
+    return {"house":dict(HOUSE),"t":T,"f":FIELDS,"items":[
+        {"id":1,"name":"Synthetic material","o":[100,160,50,100,8000,10,60],"s":[150,160,170]},
+        {"id":2,"name":"Synthetic false gap","o":[100,1000000,50,100,5000,10,60],"s":[100,100,100]},
+        {"id":3,"name":"Unpriced","o":[None,None,0,0,0,0,0],"s":[]}
+    ]}
+def book():
+    return {"house":dict(HOUSE),"item":{"id":1},"bookT":T,"book":[[100,10,2],[140,20,4],[200,100,5]],"bookMore":0,"trades":[[T-1000,150,12,5],[T-2*DAY,170,7,3],[T-8*DAY,200,99,99],[T+1000,200,99,99]]}
+def candidate():
+    return {"id":1,"name":"Synthetic material","ask":100,"supported_target_proxy":150,"source":"synthetic"}
+class OverviewTests(unittest.TestCase):
+    def test_market_and_unpriced(self):
+        n,rows=scan(market())
+        self.assertEqual(n,2)
+        self.assertEqual(len(rows),2)
+    def test_false_gap_not_supported(self):
+        _,rows=scan(market())
+        self.assertGreater(rows[0]["ranking_proxy"],0)
+        self.assertEqual(rows[1]["ranking_proxy"],0)
+        self.assertGreater(rows[1]["unit_margin_proxy"],0)
+    def test_wrong_market(self):
+        m=market();m["house"]["grp"]=2
+        with self.assertRaises(ValueError):scan(m)
+    def test_missing_fields(self):
+        m=market();m["f"]=[]
+        with self.assertRaises(ValueError):scan(m)
+    def test_missing_timestamp(self):
+        m=market();m["t"]=None
+        with self.assertRaises(ValueError):scan(m)
+class DepthTests(unittest.TestCase):
+    def test_fee_and_quantities(self):
+        r=analyze(candidate(),book(),T)
+        s=next(x for x in r["scenarios"] if x["target_copper"]==150)
+        self.assertEqual(s["hypothetical_units"],30)
+        self.assertEqual(s["cost_copper"],3800)
+        self.assertEqual(s["net_before_lost_deposits"],475)
+        self.assertEqual(s["break_even_unit_copper"],134)
+        self.assertEqual(s["remaining_units_at_or_below_target_visible"],0)
+        self.assertEqual(s["observed_trade_units_at_or_above_target_24h"],12)
+        self.assertEqual(s["observed_trade_units_at_or_above_target_7d"],19)
+    def test_wrong_snapshot(self):
+        with self.assertRaises(ValueError):analyze(candidate(),book(),T+1)
+    def test_wrong_item(self):
+        d=book();d["item"]["id"]=2
+        with self.assertRaises(ValueError):analyze(candidate(),d,T)
+    def test_wrong_best_ask(self):
+        d=book();d["book"][0][0]=99
+        with self.assertRaises(ValueError):analyze(candidate(),d,T)
+    def test_unsorted_book(self):
+        d=book();d["book"].reverse()
+        with self.assertRaises(ValueError):analyze(candidate(),d,T)
+    def test_empty_book(self):
+        d=book();d["book"]=[]
+        with self.assertRaises(ValueError):analyze(candidate(),d,T)
+    def test_budget(self):
+        d=book();d["book"][0][1]=100000
+        r=analyze(candidate(),d,T)
+        for s in r["scenarios"]:
+            self.assertLessEqual(s["cost_copper"],BUDGET)
+    def test_truncated_book(self):
+        d=book();d["bookMore"]=1
+        c=candidate();c["supported_target_proxy"]=250
+        r=analyze(c,d,T)
+        self.assertFalse(r["speculative_scenario"]["book_complete_to_target"])
+if __name__=="__main__":
+    unittest.main()
