@@ -88,5 +88,31 @@ class RotationTests(unittest.TestCase):
         self.assertEqual(select_candidates(pool,T),select_candidates(pool,T))
     def test_small_pool_deduplicated(self):
         self.assertEqual(select_candidates([{"id":1},{"id":1},{"id":2}],T),[{"id":1},{"id":2}])
+class ResearchTests(unittest.TestCase):
+    def fixtures(self):
+        return ({"market":KEY,"snapshot_ms":T,"status":"ok"},
+                {"market":KEY,"snapshot_ms":T,"items_seen":100,"signals_found":20},
+                {"market":KEY,"snapshot_ms":T,"attempted":10,"succeeded":10,"errors":[]})
+    def test_health(self):
+        from research import health
+        self.assertEqual(health(*self.fixtures(),T+1000)["status"],"ok")
+    def test_stale(self):
+        from research import health
+        self.assertEqual(health(*self.fixtures(),T+91*60000)["status"],"warning")
+    def test_mismatch(self):
+        from research import health
+        a,b,c=self.fixtures(); c["snapshot_ms"]+=1
+        self.assertEqual(health(a,b,c,T+1000)["status"],"warning")
+    def test_history_dedup(self):
+        from research import health,append_history
+        a,b,c=self.fixtures(); h=health(a,b,c,T+1000)
+        history=append_history([],h,b,c)
+        self.assertEqual(len(history),1)
+        self.assertEqual(append_history(history,h,b,c),history)
+    def test_no_fake_stack_sizes(self):
+        from research import scenarios
+        rows=scenarios({"results":[analyze(candidate(),book(),T)]})
+        self.assertTrue(rows)
+        self.assertTrue(all(x["stack_size"] is None and x["state"]=="research_only" for x in rows))
 if __name__=="__main__":
     unittest.main()
