@@ -1,0 +1,30 @@
+name: Alliance market discovery
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '8 * * * *'
+  push:
+    paths:
+      - scan.py
+      - .github/workflows/market.yml
+permissions:
+  contents: write
+concurrency:
+  group: alliance-market-discovery
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan market
+        run: python3 scan.py
+      - name: Publish compact research
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add opportunities.json market_status.json
+          git commit -m "Update Alliance market discovery" || exit 0
+          git pull --rebase
+          git push
