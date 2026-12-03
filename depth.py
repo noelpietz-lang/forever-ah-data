@@ -52,12 +52,23 @@ def analyze(c,d,snapshot):
     spec=sorted(scenarios,key=lambda r:r["net_before_lost_deposits"],reverse=True)
     return {"id":c["id"],"name":c["name"],"book_snapshot_ms":t,"visible_levels":len(book),"additional_levels":d.get("bookMore"),"best_ask":book[0][0],"trades_rows_returned":len(d.get("trades",[])),"earliest_observed_trade_ms":min((r[0] for r in trades),default=None),"volume_24h_overview":c.get("vol24"),"added_24h_overview":c.get("added24"),"scenarios":ranked[:3],"speculative_scenario":spec[0] if spec else None,"source":c["source"]}
 
+def select_candidates(candidates, snapshot, limit=10):
+    """Keep four top markets; rotate six discovery slots by source hour."""
+    unique=list({c["id"]:c for c in candidates}.values())
+    if len(unique)<=limit: return unique
+    core=unique[:min(4,limit)]
+    pool=unique[len(core):]
+    slots=min(limit-len(core),len(pool))
+    if slots==0: return core
+    start=(int(snapshot)//3600000*slots)%len(pool)
+    return core+[pool[(start+i)%len(pool)] for i in range(slots)]
+
 def main():
     import json
     from scan import ROOT
     overview=json.loads((ROOT/"opportunities.json").read_text())
     candidates=overview["candidates"]
-    selected=list({c["id"]:c for c in candidates[:8]+candidates[-2:]}.values())
+    selected=select_candidates(candidates,overview["snapshot_ms"])
     results=[]; errors=[]
     for c in selected:
         try:
@@ -68,6 +79,6 @@ def main():
         except Exception as e:
             errors.append({"id":c["id"],"error":str(e)[:250]})
         time.sleep(2)
-    save("depth_report.json",{"schema":1,"market":KEY,"snapshot_ms":overview["snapshot_ms"],"generated_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"attempted":len(selected),"succeeded":len(results),"errors":errors,"warning":"Hypothetical scenarios only. Aggregated price levels cannot prove stack sizes, trades are capped at 200 rows and partly inferred; target-price counts are observed lower-coverage samples, not demand forecasts. 5% fee assumption, deposits excluded. No executable recommendation without live check. Budget per scenario, alternatives not additive.","results":results})
+    save("depth_report.json",{"schema":1,"market":KEY,"snapshot_ms":overview["snapshot_ms"],"generated_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"selection_policy":"four priority markets plus rotating discovery slots by source hour","candidate_pool_size":len(candidates),"selected_ids":[c["id"] for c in selected],"attempted":len(selected),"succeeded":len(results),"errors":errors,"warning":"Hypothetical scenarios only. Aggregated price levels cannot prove stack sizes, trades are capped at 200 rows and partly inferred; target-price counts are observed lower-coverage samples, not demand forecasts. 5% fee assumption, deposits excluded. No executable recommendation without live check. Budget per scenario, alternatives not additive.","results":results})
 if __name__=="__main__":
     main()
