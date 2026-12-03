@@ -7,6 +7,7 @@ on:
     paths:
       - scan.py
       - depth.py
+      - test_market.py
       - .github/workflows/market.yml
 permissions:
   contents: write
@@ -19,6 +20,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Run regression tests
+        run: python3 -m unittest -v test_market
       - name: Scan market
         run: |
           python3 scan.py
