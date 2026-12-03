@@ -3,11 +3,11 @@
   "market": "eu-2-110",
   "source": "https://auctionhouse.tk.gg/data/",
   "snapshot_ms": 1796339919000,
-  "generated_at": "2026-12-03T23:39:03.014695+00:00",
+  "generated_at": "2026-12-03T23:39:44.805662+00:00",
   "items_seen": 7335,
   "items_priced": 7302,
   "signals_found": 3641,
-  "published_candidates": 41,
+  "published_candidates": 42,
   "candidate_limit_reason": "compact output; full overview screened; ranked by two proxies",
   "fee_assumption": 0.05,
   "budget_proxy_copper": 1000000,
@@ -163,7 +163,7 @@
       "signals": {
         "next_ask": 1100000.0
       },
-      "ranking_proxy": 1111111,
+      "ranking_proxy": 1100000,
       "unit_margin_proxy": 1100000,
       "source": "https://auctionhouse.tk.gg/m/eu-2-110/15734"
     },
@@ -187,7 +187,7 @@
         "mean_inferred_sale": 209794.89,
         "median_hourly_ask": 803560.8
       },
-      "ranking_proxy": 992052,
+      "ranking_proxy": 803561,
       "unit_margin_proxy": 803561,
       "source": "https://auctionhouse.tk.gg/m/eu-2-110/5267"
     },
@@ -213,28 +213,6 @@
       "ranking_proxy": 779808,
       "unit_margin_proxy": 389904,
       "source": "https://auctionhouse.tk.gg/m/eu-2-110/9512"
-    },
-    {
-      "id": 1980,
-      "name": "Underworld Band",
-      "class": "Armor",
-      "ask": 859400,
-      "ask2": 1599400,
-      "listed": 5,
-      "depth5": 1,
-      "vol24": 8,
-      "sure24": 0,
-      "added24": 77,
-      "flowHours": 24,
-      "mean_inferred_sale": 613749.75,
-      "median_hourly_ask": 645000.0,
-      "estimated_only": true,
-      "signals": {
-        "next_ask": 660030.0
-      },
-      "ranking_proxy": 768013,
-      "unit_margin_proxy": 660030,
-      "source": "https://auctionhouse.tk.gg/m/eu-2-110/1980"
     },
     {
       "id": 260784,
@@ -279,6 +257,28 @@
       "ranking_proxy": 749252,
       "unit_margin_proxy": 9484,
       "source": "https://auctionhouse.tk.gg/m/eu-2-110/770"
+    },
+    {
+      "id": 1980,
+      "name": "Underworld Band",
+      "class": "Armor",
+      "ask": 859400,
+      "ask2": 1599400,
+      "listed": 5,
+      "depth5": 1,
+      "vol24": 8,
+      "sure24": 0,
+      "added24": 77,
+      "flowHours": 24,
+      "mean_inferred_sale": 613749.75,
+      "median_hourly_ask": 645000.0,
+      "estimated_only": true,
+      "signals": {
+        "next_ask": 660030.0
+      },
+      "ranking_proxy": 660030,
+      "unit_margin_proxy": 660030,
+      "source": "https://auctionhouse.tk.gg/m/eu-2-110/1980"
     },
     {
       "id": 7284,
@@ -344,31 +344,9 @@
         "mean_inferred_sale": 2054.56,
         "median_hourly_ask": 1064.52
       },
-      "ranking_proxy": 587857,
+      "ranking_proxy": 587604,
       "unit_margin_proxy": 2055,
       "source": "https://auctionhouse.tk.gg/m/eu-2-110/248710"
-    },
-    {
-      "id": 15050,
-      "name": "Black Dragonscale Breastplate",
-      "class": "Armor",
-      "ask": 599998,
-      "ask2": 599999,
-      "listed": 23,
-      "depth5": 2,
-      "vol24": 3,
-      "sure24": 0,
-      "added24": 55,
-      "flowHours": 24,
-      "mean_inferred_sale": 506566.6666666667,
-      "median_hourly_ask": 994748.5,
-      "estimated_only": true,
-      "signals": {
-        "median_hourly_ask": 345013.07
-      },
-      "ranking_proxy": 575024,
-      "unit_margin_proxy": 345013,
-      "source": "https://auctionhouse.tk.gg/m/eu-2-110/15050"
     },
     {
       "id": 6470,
@@ -419,30 +397,6 @@
       "source": "https://auctionhouse.tk.gg/m/eu-2-110/8153"
     },
     {
-      "id": 16712,
-      "name": "Shadowcraft Gloves",
-      "class": "Armor",
-      "ask": 150097,
-      "ask2": 170097,
-      "listed": 106,
-      "depth5": 4,
-      "vol24": 28,
-      "sure24": 0,
-      "added24": 273,
-      "flowHours": 24,
-      "mean_inferred_sale": 240044.89285714287,
-      "median_hourly_ask": 219980.0,
-      "estimated_only": true,
-      "signals": {
-        "next_ask": 11495.15,
-        "mean_inferred_sale": 77945.65,
-        "median_hourly_ask": 58884.0
-      },
-      "ranking_proxy": 519302,
-      "unit_margin_proxy": 77946,
-      "source": "https://auctionhouse.tk.gg/m/eu-2-110/16712"
-    },
-    {
       "id": 249868,
       "name": "Triage Tea",
       "class": "Consumable",
@@ -484,9 +438,33 @@
         "mean_inferred_sale": 166.37,
         "median_hourly_ask": 128.12
       },
-      "ranking_proxy": 496627,
+      "ranking_proxy": 496614,
       "unit_margin_proxy": 166,
       "source": "https://auctionhouse.tk.gg/m/eu-2-110/6358"
+    },
+    {
+      "id": 16712,
+      "name": "Shadowcraft Gloves",
+      "class": "Armor",
+      "ask": 150097,
+      "ask2": 170097,
+      "listed": 106,
+      "depth5": 4,
+      "vol24": 28,
+      "sure24": 0,
+      "added24": 273,
+      "flowHours": 24,
+      "mean_inferred_sale": 240044.89285714287,
+      "median_hourly_ask": 219980.0,
+      "estimated_only": true,
+      "signals": {
+        "next_ask": 11495.15,
+        "mean_inferred_sale": 77945.65,
+        "median_hourly_ask": 58884.0
+      },
+      "ranking_proxy": 467674,
+      "unit_margin_proxy": 77946,
+      "source": "https://auctionhouse.tk.gg/m/eu-2-110/16712"
     },
     {
       "id": 16683,
@@ -508,32 +486,9 @@
         "mean_inferred_sale": 25436.98,
         "median_hourly_ask": 14648.1
       },
-      "ranking_proxy": 449417,
+      "ranking_proxy": 432429,
       "unit_margin_proxy": 25437,
       "source": "https://auctionhouse.tk.gg/m/eu-2-110/16683"
-    },
-    {
-      "id": 260822,
-      "name": "Ultrasafe Rechargeable Battery",
-      "class": "Consumable",
-      "ask": 119244,
-      "ask2": 122351,
-      "listed": 10,
-      "depth5": 6,
-      "vol24": 12,
-      "sure24": 0,
-      "added24": 45,
-      "flowHours": 24,
-      "mean_inferred_sale": 180036.58333333334,
-      "median_hourly_ask": 142272.0,
-      "estimated_only": false,
-      "signals": {
-        "mean_inferred_sale": 51790.75,
-        "median_hourly_ask": 15914.4
-      },
-      "ranking_proxy": 434326,
-      "unit_margin_proxy": 51791,
-      "source": "https://auctionhouse.tk.gg/m/eu-2-110/260822"
     },
     {
       "id": 248686,
@@ -647,9 +602,32 @@
         "mean_inferred_sale": 3467.5,
         "median_hourly_ask": 5383.27
       },
-      "ranking_proxy": 417340,
+      "ranking_proxy": 414512,
       "unit_margin_proxy": 5383,
       "source": "https://auctionhouse.tk.gg/m/eu-2-110/6041"
+    },
+    {
+      "id": 260822,
+      "name": "Ultrasafe Rechargeable Battery",
+      "class": "Consumable",
+      "ask": 119244,
+      "ask2": 122351,
+      "listed": 10,
+      "depth5": 6,
+      "vol24": 12,
+      "sure24": 0,
+      "added24": 45,
+      "flowHours": 24,
+      "mean_inferred_sale": 180036.58333333334,
+      "median_hourly_ask": 142272.0,
+      "estimated_only": false,
+      "signals": {
+        "mean_inferred_sale": 51790.75,
+        "median_hourly_ask": 15914.4
+      },
+      "ranking_proxy": 414326,
+      "unit_margin_proxy": 51791,
+      "source": "https://auctionhouse.tk.gg/m/eu-2-110/260822"
     },
     {
       "id": 11630,
@@ -670,7 +648,7 @@
         "next_ask": 17.8,
         "mean_inferred_sale": 6.15
       },
-      "ranking_proxy": 413953,
+      "ranking_proxy": 413939,
       "unit_margin_proxy": 18,
       "source": "https://auctionhouse.tk.gg/m/eu-2-110/11630"
     },
@@ -693,101 +671,54 @@
         "next_ask": 423.4,
         "mean_inferred_sale": 133.93
       },
-      "ranking_proxy": 410271,
+      "ranking_proxy": 409851,
       "unit_margin_proxy": 423,
       "source": "https://auctionhouse.tk.gg/m/eu-2-110/213548"
     },
     {
-      "id": 14555,
-      "name": "Alcor's Sunrazor",
-      "class": "Weapon",
-      "ask": 6400000,
-      "ask2": 6870000,
-      "listed": 3,
-      "depth5": 2,
-      "vol24": 0,
-      "sure24": 0,
-      "added24": 9,
+      "id": 4407,
+      "name": "Accurate Scope",
+      "class": "Consumable",
+      "ask": 3949,
+      "ask2": 4149,
+      "listed": 335,
+      "depth5": 1,
+      "vol24": 197,
+      "sure24": 98,
+      "added24": 936,
       "flowHours": 24,
-      "mean_inferred_sale": null,
-      "median_hourly_ask": 8778200.0,
-      "estimated_only": true,
+      "mean_inferred_sale": 6215.700507614213,
+      "median_hourly_ask": 6340.5,
+      "estimated_only": false,
       "signals": {
-        "next_ask": 126500.0,
-        "median_hourly_ask": 1939290.0
+        "mean_inferred_sale": 1955.92,
+        "median_hourly_ask": 2074.47
       },
-      "ranking_proxy": 303014,
-      "unit_margin_proxy": 1939290,
-      "source": "https://auctionhouse.tk.gg/m/eu-2-110/14555"
+      "ranking_proxy": 408671,
+      "unit_margin_proxy": 2074,
+      "source": "https://auctionhouse.tk.gg/m/eu-2-110/4407"
     },
     {
-      "id": 18688,
-      "name": "Imp in a Jar",
-      "class": "Quest",
-      "ask": 11000000,
-      "ask2": 13500000,
-      "listed": 4,
-      "depth5": 3,
+      "id": 15050,
+      "name": "Black Dragonscale Breastplate",
+      "class": "Armor",
+      "ask": 599998,
+      "ask2": 599999,
+      "listed": 23,
+      "depth5": 2,
       "vol24": 3,
       "sure24": 0,
-      "added24": 10,
+      "added24": 55,
       "flowHours": 24,
-      "mean_inferred_sale": 8833333.333333334,
-      "median_hourly_ask": 13500000.0,
+      "mean_inferred_sale": 506566.6666666667,
+      "median_hourly_ask": 994748.5,
       "estimated_only": true,
       "signals": {
-        "next_ask": 1825000.0,
-        "median_hourly_ask": 1825000.0
+        "median_hourly_ask": 345013.07
       },
-      "ranking_proxy": 165909,
-      "unit_margin_proxy": 1825000,
-      "source": "https://auctionhouse.tk.gg/m/eu-2-110/18688"
-    },
-    {
-      "id": 2801,
-      "name": "Blade of Hanna",
-      "class": "Weapon",
-      "ask": 8000000,
-      "ask2": 9000000,
-      "listed": 3,
-      "depth5": 1,
-      "vol24": 0,
-      "sure24": 0,
-      "added24": 17,
-      "flowHours": 24,
-      "mean_inferred_sale": null,
-      "median_hourly_ask": 9495000.0,
-      "estimated_only": true,
-      "signals": {
-        "next_ask": 550000.0,
-        "median_hourly_ask": 1020250.0
-      },
-      "ranking_proxy": 127531,
-      "unit_margin_proxy": 1020250,
-      "source": "https://auctionhouse.tk.gg/m/eu-2-110/2801"
-    },
-    {
-      "id": 14557,
-      "name": "The Lion Horn of Stormwind",
-      "class": "Armor",
-      "ask": 4351474,
-      "ask2": 4401474,
-      "listed": 5,
-      "depth5": 2,
-      "vol24": 2,
-      "sure24": 0,
-      "added24": 22,
-      "flowHours": 24,
-      "mean_inferred_sale": 5276474.5,
-      "median_hourly_ask": 5101475.0,
-      "estimated_only": true,
-      "signals": {
-        "mean_inferred_sale": 661176.77,
-        "median_hourly_ask": 494927.25
-      },
-      "ranking_proxy": 151943,
-      "unit_margin_proxy": 661177,
-      "source": "https://auctionhouse.tk.gg/m/eu-2-110/14557"
+      "ranking_proxy": 345013,
+      "unit_margin_proxy": 345013,
+      "source": "https://auctionhouse.tk.gg/m/eu-2-110/15050"
     },
     {
       "id": 13367,
@@ -833,28 +764,6 @@
       "ranking_proxy": 278001,
       "unit_margin_proxy": 278001,
       "source": "https://auctionhouse.tk.gg/m/eu-2-110/20537"
-    },
-    {
-      "id": 18511,
-      "name": "Shifting Cloak",
-      "class": "Armor",
-      "ask": 2903300,
-      "ask2": 3333300,
-      "listed": 7,
-      "depth5": 1,
-      "vol24": 2,
-      "sure24": 0,
-      "added24": 16,
-      "flowHours": 24,
-      "mean_inferred_sale": 2550000.0,
-      "median_hourly_ask": 2600000.0,
-      "estimated_only": true,
-      "signals": {
-        "next_ask": 263335.0
-      },
-      "ranking_proxy": 90702,
-      "unit_margin_proxy": 263335,
-      "source": "https://auctionhouse.tk.gg/m/eu-2-110/18511"
     },
     {
       "id": 6523,
@@ -945,6 +854,119 @@
       "ranking_proxy": 193100,
       "unit_margin_proxy": 193100,
       "source": "https://auctionhouse.tk.gg/m/eu-2-110/15887"
+    },
+    {
+      "id": 4454,
+      "name": "Talon of Vultros",
+      "class": "Weapon",
+      "ask": 200000,
+      "ask2": null,
+      "listed": 1,
+      "depth5": 1,
+      "vol24": 0,
+      "sure24": 0,
+      "added24": 8,
+      "flowHours": 24,
+      "mean_inferred_sale": null,
+      "median_hourly_ask": 399999,
+      "estimated_only": true,
+      "signals": {
+        "median_hourly_ask": 179999.05
+      },
+      "ranking_proxy": 179999,
+      "unit_margin_proxy": 179999,
+      "source": "https://auctionhouse.tk.gg/m/eu-2-110/4454"
+    },
+    {
+      "id": 11607,
+      "name": "Dark Iron Sunderer",
+      "class": "Weapon",
+      "ask": 351947,
+      "ask2": null,
+      "listed": 1,
+      "depth5": 1,
+      "vol24": 1,
+      "sure24": 0,
+      "added24": 8,
+      "flowHours": 24,
+      "mean_inferred_sale": 351936.0,
+      "median_hourly_ask": 551947.0,
+      "estimated_only": true,
+      "signals": {
+        "median_hourly_ask": 172402.65
+      },
+      "ranking_proxy": 172403,
+      "unit_margin_proxy": 172403,
+      "source": "https://auctionhouse.tk.gg/m/eu-2-110/11607"
+    },
+    {
+      "id": 11474,
+      "name": "Sprite Darter Egg",
+      "class": "Miscellaneous",
+      "ask": 88200,
+      "ask2": 108200,
+      "listed": 8,
+      "depth5": 1,
+      "vol24": 0,
+      "sure24": 0,
+      "added24": 41,
+      "flowHours": 24,
+      "mean_inferred_sale": null,
+      "median_hourly_ask": 272256.0,
+      "estimated_only": true,
+      "signals": {
+        "next_ask": 14590.0,
+        "median_hourly_ask": 170443.2
+      },
+      "ranking_proxy": 170443,
+      "unit_margin_proxy": 170443,
+      "source": "https://auctionhouse.tk.gg/m/eu-2-110/11474"
+    },
+    {
+      "id": 14086,
+      "name": "Beaded Sandals",
+      "class": "Armor",
+      "ask": 700000,
+      "ask2": 890000,
+      "listed": 3,
+      "depth5": 1,
+      "vol24": 2,
+      "sure24": 0,
+      "added24": 9,
+      "flowHours": 24,
+      "mean_inferred_sale": 100.0,
+      "median_hourly_ask": 770000,
+      "estimated_only": true,
+      "signals": {
+        "next_ask": 145500.0,
+        "median_hourly_ask": 31500.0
+      },
+      "ranking_proxy": 145500,
+      "unit_margin_proxy": 145500,
+      "source": "https://auctionhouse.tk.gg/m/eu-2-110/14086"
+    },
+    {
+      "id": 286750,
+      "name": "Item 286750",
+      "class": "Unknown",
+      "ask": 15000,
+      "ask2": 20000,
+      "listed": 9,
+      "depth5": 2,
+      "vol24": 0,
+      "sure24": 0,
+      "added24": 19,
+      "flowHours": 24,
+      "mean_inferred_sale": null,
+      "median_hourly_ask": 160000.0,
+      "estimated_only": true,
+      "signals": {
+        "next_ask": 4000.0,
+        "median_hourly_ask": 137000.0
+      },
+      "ranking_proxy": 137000,
+      "unit_margin_proxy": 137000,
+      "source": "https://auctionhouse.tk.gg/m/eu-2-110/286750"
     }
   ]
 }
