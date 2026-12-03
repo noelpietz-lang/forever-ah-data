@@ -2,10 +2,11 @@ name: Alliance market discovery
 on:
   workflow_dispatch:
   schedule:
-    - cron: '8 * * * *'
+    - cron: '25 * * * *'
   push:
     paths:
       - scan.py
+      - depth.py
       - .github/workflows/market.yml
 permissions:
   contents: write
@@ -19,12 +20,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Scan market
-        run: python3 scan.py
+        run: |
+          python3 scan.py
+          python3 depth.py
       - name: Publish compact research
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add opportunities.json market_status.json
+          git add opportunities.json market_status.json depth_report.json
           git commit -m "Update Alliance market discovery" || exit 0
           git pull --rebase
           git push
