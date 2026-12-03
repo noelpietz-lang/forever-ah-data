@@ -1,7 +1,7 @@
 import unittest
 from copy import deepcopy
 from scan import scan, KEY
-from depth import analyze, DAY, BUDGET
+from depth import analyze, DAY, BUDGET, select_candidates
 
 T=1796339919000
 HOUSE={"key":KEY,"region":"eu","grp":1,"faction":"alliance"}
@@ -70,5 +70,23 @@ class DepthTests(unittest.TestCase):
         c=candidate();c["supported_target_proxy"]=250
         r=analyze(c,d,T)
         self.assertFalse(r["speculative_scenario"]["book_complete_to_target"])
+class RotationTests(unittest.TestCase):
+    def test_priority_and_limit(self):
+        pool=[{"id":i} for i in range(68)]
+        selected=select_candidates(pool,T)
+        self.assertEqual(len(selected),10)
+        self.assertEqual(selected[:4],pool[:4])
+        self.assertEqual(len({x["id"] for x in selected}),10)
+    def test_rotation_covers_stable_pool(self):
+        pool=[{"id":i} for i in range(68)]
+        seen=set()
+        for hour in range(11):
+            seen.update(x["id"] for x in select_candidates(pool,T+hour*3600000))
+        self.assertEqual(seen,set(range(68)))
+    def test_same_snapshot_deterministic(self):
+        pool=[{"id":i} for i in range(68)]
+        self.assertEqual(select_candidates(pool,T),select_candidates(pool,T))
+    def test_small_pool_deduplicated(self):
+        self.assertEqual(select_candidates([{"id":1},{"id":1},{"id":2}],T),[{"id":1},{"id":2}])
 if __name__=="__main__":
     unittest.main()
