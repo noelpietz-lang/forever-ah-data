@@ -22,13 +22,17 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
       - name: Run regression tests
         run: python3 -m unittest -v test_market
       - name: Compute recipe cache week
         id: recipe_week
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
       - name: Restore weekly public API recipe cache
-        uses: actions/cache@v4
+        id: recipe_cache
+        uses: actions/cache/restore@v4
         with:
           path: /tmp/forever-recipes.json
           key: forever-recipes-v2-${{ steps.recipe_week.outputs.week }}
@@ -37,6 +41,25 @@ jobs:
           python3 scan.py
           python3 depth.py
           python3 research.py
+      - name: Save recipe cache independently of publishing
+        if: steps.recipe_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/forever-recipes.json
+          key: forever-recipes-v2-${{ steps.recipe_week.outputs.week }}
+      - name: Verify recipe result
+        env:
+          CACHE_HIT: ${{ steps.recipe_cache.outputs.cache-hit }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          p=Path("recipe_status.json")
+          d=json.loads(p.read_text())
+          d["github_cache_hit"]=os.environ.get("CACHE_HIT")=="true"
+          p.write_text(json.dumps(d,indent=2)+"\n")
+          print("Recipe status:",d.get("status"),"cache hit:",d["github_cache_hit"])
+          PY
       - name: Publish compact research
         run: |
           git config user.name "github-actions[bot]"
@@ -44,5 +67,12 @@ jobs:
           git add opportunities.json market_status.json depth_report.json health_report.json research_history.json research_status.json recipe_status.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Update Alliance market discovery"
-          git pull --rebase
-          git push
+          # Never force-push or overwrite a newer generation.
+          git fetch origin main
+          if ! git merge-base --is-ancestor origin/main HEAD; then
+            git rebase origin/main || { git rebase --abort; echo "::error::Concurrent update; next run must regenerate from latest main"; exit 1; }
+          fi
+          git push origin HEAD:main
+      - name: Assert recipe analysis succeeded
+        run: |
+          python3 -c 'import json; d=json.load(open("recipe_status.json")); assert d["status"]=="ok", d'
