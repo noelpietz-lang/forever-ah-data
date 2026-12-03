@@ -1,0 +1,10 @@
+{
+  "market": "eu-2-110",
+  "snapshot_ms": 1796339919000,
+  "scenario_count": 29,
+  "history_snapshots": 1,
+  "publication": "aggregate operational metrics only",
+  "tsm": "research calculations implemented; stack sizes and deposit unknown; no importable operations",
+  "paper": "hypothesis helper implemented; persistent item-level experiment disabled pending data rights",
+  "forecast": "not validated; historical operational aggregates only"
+}
