@@ -41,17 +41,18 @@ def scan(m):
         if not signals: continue
         # Ranking only: observed volume is NOT guaranteed demand at target.
         unit=max(signals.values())
-        capacity=min(1000000/a,vol if positive(vol) else 1,o.get("listed") or 1)
+        capacity=max(0,min(math.floor(1000000/a),vol if positive(vol) else 1,o.get("listed") or 1))
         candidates.append({"id":item["id"],"name":item.get("name"),"class":item.get("cls"),"ask":a,"ask2":next_price,"listed":o.get("listed"),"depth5":o.get("depth5"),"vol24":vol,"sure24":o.get("sure24"),"added24":o.get("added24"),"flowHours":o.get("flowHours"),"mean_inferred_sale":realized,"median_hourly_ask":hist,"estimated_only":bool(item.get("nc")),"signals":signals,"ranking_proxy":round(unit*capacity),"unit_margin_proxy":round(unit),"source":BASE+"/m/"+KEY+"/"+str(item["id"])})
     return priced,candidates
 def main():
-    m=get("/api/m/"+KEY)
+    import os
+    m=json.loads(pathlib.Path(os.environ["AH_INPUT"]).read_text()) if os.environ.get("AH_INPUT") else get("/api/m/"+KEY)
     priced,candidates=scan(m)
     now=datetime.datetime.now(datetime.timezone.utc).isoformat()
     # Compact derived research, not a public mirror of provider raw data.
     by_scale=sorted(candidates,key=lambda x:x["ranking_proxy"],reverse=True)
-    by_unit=sorted(candidates,key=lambda x:x["unit_margin_proxy"],reverse=True)
-    selected={x["id"]:x for x in by_scale[:30]+by_unit[:20]}
+    by_unit=sorted(candidates,key=lambda x:x["unit_margin_proxy"] if x["ask"]<=1000000 else -1,reverse=True)
+    selected={x["id"]:x for x in by_scale[:30]+by_unit[:20] if x["ask"]<=1000000}
     report={"schema":1,"market":KEY,"source":BASE+"/data/","snapshot_ms":m["t"],"generated_at":now,"items_seen":len(m["items"]),"items_priced":priced,"signals_found":len(candidates),"published_candidates":len(selected),"candidate_limit_reason":"compact output; full overview screened; ranked by two proxies","fee_assumption":0.05,"budget_proxy_copper":1000000,"warning":"Discovery only. No stack size, order book, target-price demand, or deposits verified. No executable buy recommendations. Sales inferred.","candidates":list(selected.values())}
     save("opportunities.json",report)
     save("market_status.json",{"status":"ok","updated_at":now,"snapshot_ms":m["t"],"market":KEY,"items_seen":len(m["items"]),"items_priced":priced,"signals_found":len(candidates),"source":BASE+"/data/"})
