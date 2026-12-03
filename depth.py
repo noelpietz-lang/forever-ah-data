@@ -1,0 +1,73 @@
+"""V3: sequential, bounded detail research. Never executes trades."""
+import datetime, math, statistics, time
+from scan import get, save, positive, KEY, BASE
+
+BUDGET=1000000
+FEE=.05
+DAY=86400000
+
+def analyze(c,d,snapshot):
+    h=d["house"]
+    if (h["key"],h["region"],h["grp"],h["faction"])!=(KEY,"eu",1,"alliance") or d["item"]["id"]!=c["id"]:
+        raise ValueError("Wrong market or item")
+    t=d["bookT"]
+    if t!=snapshot:
+        raise ValueError("Order book and overview timestamps differ")
+    book=d["book"]
+    if not book or any(len(row)!=3 or not all(positive(v) for v in row) for row in book):
+        raise ValueError("Invalid book")
+    if any(book[i][0]>=book[i+1][0] for i in range(len(book)-1)):
+        raise ValueError("Unsorted price levels")
+    if book[0][0]!=c["ask"]:
+        raise ValueError("Best ask differs from overview")
+    trades=[r for r in d.get("trades",[]) if len(r)==4 and t-7*DAY<r[0]<=t and positive(r[1]) and positive(r[2])]
+    targets=set()
+    for p in (c.get("supported_target_proxy"),c.get("mean_inferred_sale"),c.get("median_hourly_ask")):
+        if positive(p): targets.add(math.floor(p))
+    for p,_,_ in book[1:12]:
+        targets.add(p-1)
+    scenarios=[]
+    for target in sorted(targets):
+        if target*(1-FEE)<=book[0][0]: continue
+        below=[r for r in book if r[0]<=target]
+        if not below: continue
+        units=cost=0
+        for p,q,_ in below:
+            if p>=target*(1-FEE): break
+            take=min(q,(BUDGET-cost)//p)
+            units+=take
+            cost+=take*p
+            if take<q: break
+        if not units: continue
+        # Aggregate book cannot establish individual stack sizes.
+        competing=sum(r[1] for r in below)-units
+        complete_to_target=not d.get("bookMore") or target<book[-1][0]
+        sold24=sum(r[2] for r in trades if r[0]>t-DAY and r[1]>=target)
+        sold7=sum(r[2] for r in trades if r[1]>=target)
+        sure7=sum(r[3] or 0 for r in trades if r[1]>=target)
+        net=math.floor(units*target*(1-FEE))-cost
+        stress=math.floor(units*target*.8*(1-FEE))-cost
+        scenarios.append({"target_copper":target,"hypothetical_units":units,"cost_copper":cost,"net_before_lost_deposits":net,"stress_20pct_price_drop":stress,"zero_sales_cash_tied":cost,"break_even_unit_copper":math.ceil(cost/units/(1-FEE)),"remaining_units_at_or_below_target_visible":competing,"book_complete_to_target":complete_to_target,"observed_trade_units_at_or_above_target_24h":sold24,"observed_trade_units_at_or_above_target_7d":sold7,"confirmed_subset_7d":sure7,"ranking_proxy":round(net*min(1,sold7/max(1,units+competing))/max(1,1+competing/max(1,sold7)))})
+    ranked=sorted(scenarios,key=lambda r:r["ranking_proxy"],reverse=True)
+    spec=sorted(scenarios,key=lambda r:r["net_before_lost_deposits"],reverse=True)
+    return {"id":c["id"],"name":c["name"],"book_snapshot_ms":t,"visible_levels":len(book),"additional_levels":d.get("bookMore"),"best_ask":book[0][0],"trades_rows_returned":len(d.get("trades",[])),"earliest_observed_trade_ms":min((r[0] for r in trades),default=None),"volume_24h_overview":c.get("vol24"),"added_24h_overview":c.get("added24"),"scenarios":ranked[:3],"speculative_scenario":spec[0] if spec else None,"source":c["source"]}
+
+def main():
+    import json
+    from scan import ROOT
+    overview=json.loads((ROOT/"opportunities.json").read_text())
+    candidates=overview["candidates"]
+    selected=list({c["id"]:c for c in candidates[:8]+candidates[-2:]}.values())
+    results=[]; errors=[]
+    for c in selected:
+        try:
+            d=get("/api/m/"+KEY+"/item/"+str(c["id"])+"?hours=168&v="+str(overview["snapshot_ms"]))
+            # Provider includes siblings; never use, compare, or persist them.
+            d.pop("siblings",None)
+            results.append(analyze(c,d,overview["snapshot_ms"]))
+        except Exception as e:
+            errors.append({"id":c["id"],"error":str(e)[:250]})
+        time.sleep(2)
+    save("depth_report.json",{"schema":1,"market":KEY,"snapshot_ms":overview["snapshot_ms"],"generated_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"attempted":len(selected),"succeeded":len(results),"errors":errors,"warning":"Hypothetical scenarios only. Aggregated price levels cannot prove stack sizes, trades are capped at 200 rows and partly inferred; target-price counts are observed lower-coverage samples, not demand forecasts. 5% fee assumption, deposits excluded. No executable recommendation without live check. Budget per scenario, alternatives not additive.","results":results})
+if __name__=="__main__":
+    main()
