@@ -1,0 +1,28 @@
+name: AH Data Test
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate test data
+        run: |
+          echo "{\"status\":\"ok\",\"updated_at\":\"$(date -u +%FT%TZ)\"}" > status.json
+
+      - name: Save test data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add status.json
+          git commit -m "Update AH test data"
+          git push
