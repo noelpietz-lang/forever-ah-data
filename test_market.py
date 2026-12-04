@@ -35,6 +35,27 @@ class OverviewTests(unittest.TestCase):
     def test_missing_timestamp(self):
         m=market();m["t"]=None
         with self.assertRaises(ValueError):scan(m)
+class BargainPriorityTests(unittest.TestCase):
+    def fixture(self):
+        return {"ask":10000,"supported_target_proxy":20000,"depth5":30,
+                "sure24":100,"added24":50,"listed":100,"estimated_only":False}
+    def test_depth_and_confirmed_volume_bound_priority(self):
+        from scan import bargain_priority
+        c=self.fixture()
+        self.assertGreater(bargain_priority(c),0)
+        self.assertLess(bargain_priority(dict(c,depth5=1)),bargain_priority(c))
+        self.assertLess(bargain_priority(dict(c,sure24=1)),bargain_priority(c))
+    def test_missing_and_estimated_activity_not_promoted(self):
+        from scan import bargain_priority
+        c=self.fixture()
+        for change in ({"sure24":0},{"sure24":None},{"added24":None},
+                       {"estimated_only":True},{"supported_target_proxy":11000}):
+            self.assertEqual(bargain_priority(dict(c,**change)),0)
+    def test_supply_pressure_reduces_priority(self):
+        from scan import bargain_priority
+        c=self.fixture()
+        self.assertLess(bargain_priority(dict(c,added24=1000)),bargain_priority(c))
+
 class DepthTests(unittest.TestCase):
     def test_fee_and_quantities(self):
         r=analyze(candidate(),book(),T)
