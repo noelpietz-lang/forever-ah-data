@@ -69,16 +69,24 @@ def main():
     overview=json.loads((ROOT/"opportunities.json").read_text())
     candidates=overview["candidates"]
     selected=select_candidates(candidates,overview["snapshot_ms"])
-    results=[]; errors=[]
+    from history_engine import hourly_rows, evaluate_history, quote_replay, aggregate
+    results=[]; errors=[]; histories=[]; history_errors=0
     for c in selected:
         try:
             d=get("/api/m/"+KEY+"/item/"+str(c["id"])+"?hours=168&v="+str(overview["snapshot_ms"]))
             # Provider includes siblings; never use, compare, or persist them.
             d.pop("siblings",None)
             results.append(analyze(c,d,overview["snapshot_ms"]))
+            try:
+                h=evaluate_history(d,overview["snapshot_ms"])
+                h["replay"]=quote_replay(hourly_rows(d,overview["snapshot_ms"]))
+                histories.append(h)
+            except (ValueError,TypeError,KeyError):
+                history_errors+=1
         except Exception as e:
             errors.append({"id":c["id"],"error":str(e)[:250]})
         time.sleep(2)
+    save("history_status.json",{"market":KEY,"snapshot_ms":overview["snapshot_ms"],"status":"partial" if history_errors or errors else "ok","history_errors":history_errors,**aggregate(histories),"warning":"Historical observations only; quote crossings are not fills. No raw history stored; forecast accuracy not yet validated across independently selected markets."})
     save("depth_report.json",{"schema":1,"market":KEY,"snapshot_ms":overview["snapshot_ms"],"generated_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"selection_policy":"four priority markets plus rotating discovery slots by source hour","candidate_pool_size":len(candidates),"selected_ids":[c["id"] for c in selected],"attempted":len(selected),"succeeded":len(results),"errors":errors,"warning":"Hypothetical scenarios only. Aggregated price levels cannot prove stack sizes, trades are capped at 200 rows and partly inferred; target-price counts are observed lower-coverage samples, not demand forecasts. 5% fee assumption, deposits excluded. No executable recommendation without live check. Budget per scenario, alternatives not additive.","results":results})
 if __name__=="__main__":
     main()
