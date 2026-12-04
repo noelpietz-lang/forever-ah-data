@@ -52,12 +52,18 @@ def analyze(c,d,snapshot):
     spec=sorted(scenarios,key=lambda r:r["net_before_lost_deposits"],reverse=True)
     return {"id":c["id"],"name":c["name"],"book_snapshot_ms":t,"visible_levels":len(book),"additional_levels":d.get("bookMore"),"best_ask":book[0][0],"trades_rows_returned":len(d.get("trades",[])),"earliest_observed_trade_ms":min((r[0] for r in trades),default=None),"volume_24h_overview":c.get("vol24"),"added_24h_overview":c.get("added24"),"scenarios":ranked[:3],"speculative_scenario":spec[0] if spec else None,"source":c["source"]}
 
-def select_candidates(candidates, snapshot, limit=10):
-    """Keep four top markets; rotate six discovery slots by source hour."""
+def select_candidates(candidates, snapshot, limit=10, followup_ids=()):
+    """Keep four priority markets, up to three followups, and discovery slots."""
     unique=list({c["id"]:c for c in candidates}.values())
     if len(unique)<=limit: return unique
     core=unique[:min(4,limit)]
-    pool=unique[len(core):]
+    by_id={c['id']:c for c in unique[len(core):]}
+    follow=[]
+    for iid in followup_ids:
+        if len(follow)>=min(3,max(0,limit-len(core)-1)): break
+        if iid in by_id: follow.append(by_id.pop(iid))
+    core=core+follow
+    pool=list(by_id.values())
     slots=min(limit-len(core),len(pool))
     if slots==0: return core
     start=(int(snapshot)//3600000*slots)%len(pool)
@@ -68,11 +74,19 @@ def main():
     from scan import ROOT
     overview=json.loads((ROOT/"opportunities.json").read_text())
     candidates=overview["candidates"]
-    selected=select_candidates(candidates,overview["snapshot_ms"])
+    from forward_engine import assess, prior_report
+    previous=prior_report(ROOT,overview["snapshot_ms"])
+    eligible=[]
+    if previous and previous.get("market")==KEY:
+        for item in previous.get("results",[]):
+            scenarios=item.get("scenarios",[])
+            if scenarios and scenarios[0].get("ranking_proxy",0)>0 and scenarios[0].get("book_complete_to_target"):
+                eligible.append((item["id"],scenarios[0]["ranking_proxy"]))
+    followup_ids=[iid for iid,_ in sorted(eligible,key=lambda x:x[1],reverse=True)]
+    selected=select_candidates(candidates,overview["snapshot_ms"],followup_ids=followup_ids)
     from history_engine import hourly_rows, evaluate_history, quote_replay, aggregate
     from paper_engine import replay_portfolio
     from strategy_engine import compare
-    from forward_engine import assess, prior_report
     results=[]; errors=[]; histories=[]; history_errors=0; replay_inputs={}; forward_details={}
     for c in selected:
         try:
@@ -97,10 +111,10 @@ def main():
             errors.append({"id":c["id"],"error":str(e)[:250]})
         time.sleep(2)
     paper=[replay_portfolio(replay_inputs,queue_units=q,deposit=deposit,discount_bps=discount) for q in (1,10) for deposit in (0,100) for discount in (1000,2000)]
-    save("forward_status.json",{"market":KEY,"snapshot_ms":overview["snapshot_ms"],**assess(prior_report(ROOT,overview["snapshot_ms"]),overview,forward_details)})
+    save("forward_status.json",{"market":KEY,"snapshot_ms":overview["snapshot_ms"],**assess(previous,overview,forward_details)})
     save("strategy_status.json",{"market":KEY,"snapshot_ms":overview["snapshot_ms"],**compare(replay_inputs,overview["snapshot_ms"])})
     save("paper_status.json",{"market":KEY,"snapshot_ms":overview["snapshot_ms"],"status":"experimental_replay","items":len(replay_inputs),"scenarios":paper,"warning":"Ex-post selected items, one-unit modeled entries, incomplete inferred trade sample, queue unknown, assumed deposit; not actual fills, not validated strategy, scenario accounts independent."})
     save("history_status.json",{"market":KEY,"snapshot_ms":overview["snapshot_ms"],"status":"partial" if history_errors or errors else "ok","history_errors":history_errors,**aggregate(histories),"warning":"Historical observations only; quote crossings are not fills. No raw history stored; forecast accuracy not yet validated across independently selected markets."})
-    save("depth_report.json",{"schema":1,"market":KEY,"snapshot_ms":overview["snapshot_ms"],"generated_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"selection_policy":"four priority markets plus rotating discovery slots by source hour","candidate_pool_size":len(candidates),"selected_ids":[c["id"] for c in selected],"attempted":len(selected),"succeeded":len(results),"errors":errors,"warning":"Hypothetical scenarios only. Aggregated price levels cannot prove stack sizes, trades are capped at 200 rows and partly inferred; target-price counts are observed lower-coverage samples, not demand forecasts. 5% fee assumption, deposits excluded. No executable recommendation without live check. Budget per scenario, alternatives not additive.","results":results})
+    save("depth_report.json",{"schema":1,"market":KEY,"snapshot_ms":overview["snapshot_ms"],"generated_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"selection_policy":"four priority markets, up to three eligible prior hypotheses, remaining rotating discovery slots by source hour","candidate_pool_size":len(candidates),"selected_ids":[c["id"] for c in selected],"attempted":len(selected),"succeeded":len(results),"errors":errors,"warning":"Hypothetical scenarios only. Aggregated price levels cannot prove stack sizes, trades are capped at 200 rows and partly inferred; target-price counts are observed lower-coverage samples, not demand forecasts. 5% fee assumption, deposits excluded. No executable recommendation without live check. Budget per scenario, alternatives not additive.","results":results})
 if __name__=="__main__":
     main()
