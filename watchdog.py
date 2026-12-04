@@ -34,7 +34,7 @@ def diagnose(now, reports, attempt=None):
     if age<0 or source/1000>now: output["issues"].append("future timestamp")
     if now-source/1000>5400: output["issues"].append("source snapshot older than 90 minutes")
     if age>=3600: output["issues"].append("last successful fetch at least one hour old")
-    if reports.get("health_report",{}).get("status")!="ok": output["issues"].append("health report not ok")
+    if not isinstance(reports.get("health_report"),dict) or reports["health_report"].get("status")!="ok": output["issues"].append("health report not ok")
     output["state"]="degraded" if output["issues"] or missing or output["mismatched_reports"] else "reports_current"
     output["warning"]="Cooldown eligibility is not proof that no workflow is running. Check GitHub run state before triggering."
     return output
