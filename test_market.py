@@ -377,5 +377,42 @@ class ForecastAndCacheTests(unittest.TestCase):
                 self.assertEqual(b["recipe_data_source"],"cache")
                 self.assertEqual(a["recipe_fetched_at_unix_s"],b["recipe_fetched_at_unix_s"])
                 self.assertEqual(fetch.call_count,1)
+class FullPipelineTests(unittest.TestCase):
+    def test_complete_pipeline_and_duplicate_detection(self):
+        import json,tempfile,pathlib,os
+        from unittest.mock import patch
+        from history_engine import HOUR,DAY
+        import scan as scanner,depth,research
+        recipes={"recipes":[{"id":10,"item":2,"qty":2,"r":[[1,1]]}],"vendor":{}}
+        def detail(path):
+            iid=int(path.split("/item/")[1].split("?")[0])
+            d=book();d["item"]["id"]=iid
+            d["series"]={"t":[T-HOUR,T],"ask":[100,100],"sold":[0,1],"added":[0,2],"sure":[0,1]}
+            d["method"]={"v":2,"since":T-10*DAY}
+            d["daily"]={"f":["d","close","hours"],"rows":[[T//DAY*DAY-DAY,100,24]]}
+            return d
+        with tempfile.TemporaryDirectory() as tmp:
+            root=pathlib.Path(tmp)
+            with patch("scan.ROOT",root),patch("research.ROOT",root),patch.dict(os.environ,{"AH_INPUT":""}),patch("scan.get",return_value=market()) as overview_fetch,patch("recipe_engine.load_recipes_with_metadata",return_value=(recipes,{"recipe_data_source":"cache","recipe_fetched_at_unix_s":1})),patch("depth.get",side_effect=detail) as detail_fetch,patch("depth.time.sleep"):
+                scanner.main()
+                depth.main()
+                research.main(now_ms=T+1000)
+                def read(n):return json.loads((root/n).read_text())
+                self.assertEqual(overview_fetch.call_count,1)
+                self.assertEqual(detail_fetch.call_count,2)
+                self.assertEqual(read("health_report.json")["status"],"ok")
+                self.assertEqual(read("recipe_status.json")["recipe_data_source"],"cache")
+                self.assertEqual(len(read("research_history.json")),1)
+                self.assertFalse(read("health_report.json")["snapshot_previously_recorded"])
+                self.assertEqual(read("strategy_status.json")["status"],"insufficient_coverage")
+                research.main(now_ms=T+2000)
+                self.assertTrue(read("health_report.json")["snapshot_previously_recorded"])
+                self.assertEqual(len(read("research_history.json")),1)
+                self.assertEqual(list(root.glob("*.tmp")),[])
+                d=read("history_status.json");d["snapshot_ms"]-=HOUR
+                (root/"history_status.json").write_text(json.dumps(d))
+                research.main(now_ms=T+3000)
+                self.assertEqual(read("health_report.json")["status"],"warning")
+                self.assertIn("history_status: missing or mismatched snapshot",read("health_report.json")["issues"])
 if __name__=="__main__":
     unittest.main()
