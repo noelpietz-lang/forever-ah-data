@@ -1,13 +1,13 @@
 {
   "market": "eu-2-110",
-  "snapshot_ms": 1796357865000,
-  "scenario_count": 26,
-  "history_snapshots": 4,
+  "snapshot_ms": 1796361464000,
+  "scenario_count": 30,
+  "history_snapshots": 5,
   "publication": "aggregate operational metrics only",
   "tsm": "research calculations implemented; stack sizes and deposit unknown; no importable operations",
   "paper": "experimental_replay",
   "forecast": "ok",
-  "strategy": "exploratory_holdout",
+  "strategy": "insufficient_coverage",
   "forward": "exploratory_forward_observation",
   "validation": "Historical and synthetic evaluation only; independently selected live cohorts still need evidence"
 }
