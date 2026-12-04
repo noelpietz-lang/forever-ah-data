@@ -1,8 +1,8 @@
 {
   "market": "eu-2-110",
-  "snapshot_ms": 1796350669000,
-  "scenario_count": 30,
-  "history_snapshots": 3,
+  "snapshot_ms": 1796357865000,
+  "scenario_count": 26,
+  "history_snapshots": 4,
   "publication": "aggregate operational metrics only",
   "tsm": "research calculations implemented; stack sizes and deposit unknown; no importable operations",
   "paper": "experimental_replay",

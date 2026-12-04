@@ -1,18 +1,18 @@
 {
   "market": "eu-2-110",
-  "snapshot_ms": 1796350669000,
+  "snapshot_ms": 1796357865000,
   "status": "exploratory_forward_observation",
-  "evaluated_hypotheses": 0,
+  "evaluated_hypotheses": 1,
   "target_volume_supported": 0,
   "confirmed_target_volume_supported": 0,
-  "hypothetical_cost": 0,
-  "hypothetical_unconfirmed_capital": 0,
+  "hypothetical_cost": 300000,
+  "hypothetical_unconfirmed_capital": 300000,
   "incomplete_sample_hypotheses": 0,
   "no_eligible_intervals": 0,
-  "prior_snapshot_ms": 1796339919000,
-  "current_snapshot_ms": 1796350669000,
-  "prior_report_generated_ms": 1796342693058,
+  "prior_snapshot_ms": 1796343486000,
+  "current_snapshot_ms": 1796357865000,
+  "prior_report_generated_ms": 1796346381267,
   "warning": "Earlier hypotheses only; entry, queue and individual sale unverified. Independent virtual budget for this cohort, no actual realized profit.",
   "prior_candidates": 10,
-  "overlap_items": 0
+  "overlap_items": 1
 }
