@@ -613,5 +613,41 @@ class WatchdogTests(unittest.TestCase):
         self.assertFalse(r["eligible_by_cooldown"])
         reports["market_status"]["updated_at"]="bad"
         self.assertEqual(diagnose(15000,reports)["state"],"invalid_guard_state")
+class ScheduledCooldownTests(unittest.TestCase):
+    """Exercise the actual workflow preflight using only synthetic guard state."""
+    def preflight(self, now, event, failed=False):
+        import datetime
+        import io
+        import json
+        import textwrap
+        from contextlib import redirect_stdout
+        from pathlib import Path
+        from unittest.mock import patch
+        ts=lambda n:datetime.datetime.fromtimestamp(n,datetime.timezone.utc).isoformat()
+        reports={
+            "market_status.json":{"market":KEY,"updated_at":ts(10000)},
+            "scan_attempt.json":{"market":KEY,"reserved_at":ts(12000 if failed else 9990)}
+        }
+        workflow=(Path(__file__).resolve().parent/".github/workflows/market.yml").read_text()
+        block=workflow.split("python3 - <<'PY'\n",1)[1].split("\n          PY",1)[0]
+        script=textwrap.dedent(block)
+        with patch("time.time",return_value=now), patch("time.sleep") as sleep, \
+             patch("os.environ",{"SCAN_EVENT":event}), \
+             patch("pathlib.Path.exists",return_value=True), \
+             patch("pathlib.Path.read_text",autospec=True,side_effect=lambda p:json.dumps(reports[p.name])), \
+             redirect_stdout(io.StringIO()):
+            exec(compile(script,"<workflow-preflight>","exec"),{})
+            return sleep.call_args.args[0] if sleep.called else 0
+    def test_schedule_near_boundary_waits(self):
+        self.assertEqual(self.preflight(13500,"schedule"),102)
+    def test_schedule_far_from_boundary_skips_wait(self):
+        self.assertEqual(self.preflight(12900,"schedule"),0)
+    def test_manual_keeps_existing_wait_bound(self):
+        self.assertEqual(self.preflight(12900,"push"),702)
+    def test_eligible_scan_does_not_wait(self):
+        self.assertEqual(self.preflight(13600,"schedule"),0)
+    def test_failed_reservation_margin_preserved(self):
+        self.assertEqual(self.preflight(16100,"schedule",failed=True),102)
+
 if __name__=="__main__":
     unittest.main()
