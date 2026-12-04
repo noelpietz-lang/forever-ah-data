@@ -10,5 +10,5 @@
   "material_ids": 589,
   "positive_theoretical_margins": 628,
   "warning": "Theoretical margins at minimum quotes, not executable trades or measured demand.",
-  "github_cache_hit": false
+  "github_cache_hit": true
 }

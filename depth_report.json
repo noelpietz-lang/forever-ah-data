@@ -2,7 +2,7 @@
   "schema": 1,
   "market": "eu-2-110",
   "snapshot_ms": 1796339919000,
-  "generated_at": "2026-12-03T23:58:32.423689+00:00",
+  "generated_at": "2026-12-04T00:00:23.122148+00:00",
   "selection_policy": "four priority markets plus rotating discovery slots by source hour",
   "candidate_pool_size": 68,
   "selected_ids": [
