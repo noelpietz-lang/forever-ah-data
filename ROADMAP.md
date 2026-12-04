@@ -44,3 +44,11 @@ Inspect next scheduled workflow, not another rapid market fetch. Verify matching
 - Read-only `python3 watchdog.py` now distinguishes stale source data, last fetch age, missing/mismatched reports and reservation cooldown without touching the provider. Tests: [0345e35](https://github.com/noelpietz-lang/forever-ah-data/commit/0345e3582ac8dcebc829bbc545b32f68a7b5e7e8).
 - GitHub documents delayed/dropped schedule events: https://docs.github.com/en/actions/how-tos/troubleshoot-workflows . The connector offers commit-scoped workflow run lookup but no direct dispatch or repository-wide list; lack of returned runs is not proof of no running job.
 - Next: verify current workflow delivery and fresh results when eligible; do not call experimental modules validated until real reports exist. No new provider fetch during this development pass.
+
+## Verified recovery — 2026-12-04 02:34 CET
+- [Live run 47239801480](https://github.com/noelpietz-lang/forever-ah-data/actions/runs/47239801480) completed successfully; job logs show a 346-second guarded wait, 66 regression tests, successful recipe cache restore and recipe status ok. Published HEAD before this documentation change: 56bcb4f85faadbe1455275f5ac7e084556046e9b.
+- Actual overview fetch 02:05:57 CET, source snapshot 01:18:06 CET, 7,346 items screened, 7,309 priced, 10/10 detail requests, matching report snapshots, no health issues. Two distinct aggregate snapshots recorded. Next allowed fetch 03:05:57 CET; no extra wakeup now.
+- Recipe cache source and hit confirmed; 2,494 recipes, 1,267 priced, 336 materials with active output exposure. No measured causal demand claim. No new raw-data persistence authorized.
+- Historical analysis: 10 items with hourly/daily history, zero history errors; 34 evaluated demand/supply item-days each, only 8 adaptive walk-forward item-days each, zero forecastable items. Not validated.
+- Paper replay: zero modeled sales in all eight scenarios, substantial tied inventory; no actual profit. Holdout comparison ran but is exploratory and no strategy superiority is established. Forward report has no prior eligible snapshot; TSM client validation remains outstanding.
+- Next: verify subsequent scheduled run and rotation, investigate forward eligibility and capital concentration before claiming trade readiness. Existing provider cache rights remain unresolved.
