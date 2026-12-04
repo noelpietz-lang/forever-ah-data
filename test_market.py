@@ -414,5 +414,16 @@ class FullPipelineTests(unittest.TestCase):
                 research.main(now_ms=T+3000)
                 self.assertEqual(read("health_report.json")["status"],"warning")
                 self.assertIn("history_status: missing or mismatched snapshot",read("health_report.json")["issues"])
+class RecipeCoverageTests(unittest.TestCase):
+    def test_missing_price_categories_overlap(self):
+        from recipe_engine import evaluate
+        data={"vendor":{},"recipes":[{"id":10,"item":2,"qty":1,"r":[[999,1]]},{"id":11,"item":998,"qty":1,"r":[[1,1]]},{"id":12,"item":998,"qty":1,"r":[[999,1],[997,1]]}]}
+        counts,rows,_=evaluate(market(),data)
+        self.assertEqual(counts["missing_prices"],3)
+        self.assertEqual(counts["missing_output_price_recipes"],2)
+        self.assertEqual(counts["missing_material_price_recipes"],2)
+        self.assertEqual(counts["missing_both_price_recipes"],1)
+        self.assertEqual(counts["distinct_missing_material_ids"],2)
+        self.assertEqual(rows,[])
 if __name__=="__main__":
     unittest.main()
