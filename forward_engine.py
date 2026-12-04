@@ -54,3 +54,22 @@ def assess(previous,current,details,budget=1000000):
         out["target_volume_supported"]+=inferred>=units
         out["confirmed_target_volume_supported"]+=confirmed>=units
     return out
+
+def prior_report(root,snapshot):
+    """Reuse already committed reports; never publish an extra price database."""
+    import subprocess,json
+    try:
+        log=subprocess.check_output(["git","log","-n","48","--format=%H %ct","--","depth_report.json"],cwd=root,text=True,stderr=subprocess.DEVNULL,timeout=10)
+        for line in log.splitlines():
+            sha,ct=line.split()
+            if int(ct)*1000>snapshot-2*HOUR: continue
+            raw=subprocess.check_output(["git","show",sha+":depth_report.json"],cwd=root,text=True,stderr=subprocess.DEVNULL,timeout=5)
+            d=json.loads(raw)
+            g=datetime.datetime.fromisoformat(d["generated_at"])
+            if g.tzinfo is None:continue
+            effective=max(int(g.timestamp()*1000),int(ct)*1000)
+            if effective<=snapshot-2*HOUR and d.get("snapshot_ms",snapshot)<snapshot:
+                d["generated_at"]=datetime.datetime.fromtimestamp(effective/1000,datetime.timezone.utc).isoformat()
+                return d
+    except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):pass
+    return None
