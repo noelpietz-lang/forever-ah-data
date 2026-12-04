@@ -88,6 +88,19 @@ class RotationTests(unittest.TestCase):
         self.assertEqual(select_candidates(pool,T),select_candidates(pool,T))
     def test_small_pool_deduplicated(self):
         self.assertEqual(select_candidates([{"id":1},{"id":1},{"id":2}],T),[{"id":1},{"id":2}])
+    def test_followup_preserves_discovery_and_limit(self):
+        pool=[{"id":i} for i in range(68)]
+        selected=select_candidates(pool,T,followup_ids=[60,61,62,63,64])
+        ids=[x["id"] for x in selected]
+        self.assertEqual(ids[:4],list(range(4)))
+        self.assertEqual(ids[4:7],[60,61,62])
+        self.assertEqual(len(set(ids)),10)
+        self.assertTrue(any(i not in [0,1,2,3,60,61,62,63,64] for i in ids[7:]))
+    def test_followup_missing_duplicate_and_small_limit(self):
+        pool=[{"id":i} for i in range(20)]
+        self.assertEqual(select_candidates(pool,T,followup_ids=[0,999,0]),select_candidates(pool,T))
+        self.assertEqual(len(select_candidates(pool,T,limit=5,followup_ids=[19])),5)
+        self.assertEqual(select_candidates(pool,T,limit=0,followup_ids=[19]),[])
 class ResearchTests(unittest.TestCase):
     def fixtures(self):
         return ({"market":KEY,"snapshot_ms":T,"status":"ok"},
