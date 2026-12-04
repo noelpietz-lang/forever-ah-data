@@ -45,7 +45,7 @@ def evaluate(market, data):
             invalid+=1
     return {"recipes_seen":len(data["recipes"]),"recipes_priced":len(rows),"missing_prices":missing,"invalid_recipes":invalid,"non_item_recipes":non_item,"material_ids":len(dependencies),"positive_theoretical_margins":sum(r["theoretical_margin_before_deposits"]>0 for r in rows)},rows,dependencies
 
-def load_recipes():
+def load_recipes_with_metadata():
     # Keep fetch timestamp in the envelope: restored cache mtimes are unreliable.
     path=pathlib.Path(os.environ.get("AH_RECIPE_CACHE","/tmp/forever-recipes.json"))
     now=time.time()
@@ -54,7 +54,7 @@ def load_recipes():
             envelope=json.loads(path.read_text())
             data=envelope["data"]
             if 0<=now-envelope["fetched_at"]<7*86400 and isinstance(data.get("recipes"),list) and data["recipes"] and isinstance(data.get("vendor"),dict):
-                return data
+                return data,{"recipe_data_source":"cache","recipe_fetched_at_unix_s":envelope["fetched_at"]}
         except (OSError,ValueError,TypeError,KeyError): pass
     data=get("/api/recipes")
     if not isinstance(data.get("recipes"),list) or not data["recipes"] or not isinstance(data.get("vendor"),dict): raise ValueError("Invalid recipe API response")
@@ -62,7 +62,10 @@ def load_recipes():
     tmp=path.with_suffix(".tmp")
     tmp.write_text(json.dumps({"fetched_at":now,"data":data}))
     tmp.replace(path)
-    return data
+    return data,{"recipe_data_source":"api","recipe_fetched_at_unix_s":now}
+
+def load_recipes():
+    return load_recipes_with_metadata()[0]
 
 def material_signals(market,data,priced_rows):
     """Structural exposure, not a forecast of crafting or sales.
