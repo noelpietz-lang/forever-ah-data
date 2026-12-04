@@ -62,8 +62,12 @@ def main():
     report={"schema":2,"market":KEY,"source":BASE+"/data/","snapshot_ms":m["t"],"generated_at":now,"items_seen":len(m["items"]),"items_priced":priced,"signals_found":len(candidates),"published_candidates":len(selected),"candidate_limit_reason":"compact output; full overview screened; ranked by supported margin, flow and separate exploratory signals","fee_assumption":0.05,"budget_proxy_copper":1000000,"warning":"Discovery only. No stack size, order book, target-price demand, or deposits verified. No executable buy recommendations. Sales inferred.","candidates":list(selected.values())}
     save("opportunities.json",report)
     try:
-        from recipe_engine import evaluate, load_recipes
-        counts, _, _ = evaluate(m, load_recipes())
+        from recipe_engine import evaluate, load_recipes, material_signals
+        recipes=load_recipes()
+        counts, rows, _ = evaluate(m, recipes)
+        signals=material_signals(m, recipes, rows)
+        counts['materials_with_active_output_exposure']=len(signals)
+        counts['materials_with_observed_turnover_and_additions']=sum(x['turnover_to_additions'] is not None for x in signals.values())
         save("recipe_status.json", {"market":KEY,"snapshot_ms":m["t"],"status":"ok",**counts,"warning":"Theoretical margins at minimum quotes, not executable trades or measured demand."})
     except Exception as exc:
         save("recipe_status.json", {"market":KEY,"snapshot_ms":m["t"],"status":"error","error":str(exc)[:250]})
