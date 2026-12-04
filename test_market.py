@@ -264,6 +264,11 @@ class PaperTests(unittest.TestCase):
         self.assertEqual(r["auctioning_min"],"1s22c")
         self.assertEqual(r["auctioning_normal"],"2s")
         self.assertIsNone(r["stack_size"])
+    def test_tsm_shopping_cap_reserves_budget_for_all_units(self):
+        from paper_engine import manual_tsm
+        r=manual_tsm(100,300,360,3,10)
+        self.assertEqual(r['shopping_max'],'1s10c')
+        self.assertEqual(r['max_quantity_for_scenario'],3)
     def test_tsm_budget_rejected(self):
         from paper_engine import manual_tsm
         self.assertEqual(manual_tsm(100,200,300,3,10)["status"],"not_affordable_or_unprofitable")
