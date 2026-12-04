@@ -703,5 +703,29 @@ class ResetAndSnipingTests(unittest.TestCase):
         def score(added): return analyze(dict(candidate(),added24=added),d,T)["scenarios"][0]["ranking_proxy"]
         self.assertGreater(score(10),score(1000))
 
+class SnipingDiscoveryTests(unittest.TestCase):
+    def fixture(self):
+        return {"ask":100000,"ask2":200000,"median_hourly_ask":220000,
+                "vol24":10,"sure24":8,"added24":10,"estimated_only":False}
+    def test_requires_both_recent_reference_and_current_price_gap(self):
+        from scan import snipe_priority
+        c=self.fixture()
+        self.assertGreater(snipe_priority(c),0)
+        self.assertEqual(snipe_priority(dict(c,median_hourly_ask=100000)),0)
+        self.assertEqual(snipe_priority(dict(c,ask2=100001)),0)
+        self.assertEqual(snipe_priority(dict(c,median_hourly_ask=None)),0)
+    def test_demand_and_supply_affect_priority(self):
+        from scan import snipe_priority
+        c=self.fixture()
+        self.assertGreater(snipe_priority(c),snipe_priority(dict(c,added24=1000)))
+        self.assertEqual(snipe_priority(dict(c,vol24=0)),0)
+        self.assertEqual(snipe_priority(dict(c,sure24=None)),0)
+        self.assertEqual(snipe_priority(dict(c,added24=None)),0)
+    def test_estimated_only_remains_exploratory(self):
+        from scan import snipe_priority
+        c=self.fixture()
+        self.assertGreater(snipe_priority(c),snipe_priority(dict(c,estimated_only=True,sure24=0)))
+        self.assertGreater(snipe_priority(dict(c,estimated_only=True,sure24=0)),0)
+
 if __name__=="__main__":
     unittest.main()
