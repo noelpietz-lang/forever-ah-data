@@ -349,5 +349,33 @@ class ForwardTests(unittest.TestCase):
         r=assess(p,c,d)
         self.assertEqual(r["incomplete_sample_hypotheses"],1)
         self.assertEqual(r["evaluated_hypotheses"],0)
+class ForecastAndCacheTests(unittest.TestCase):
+    def test_forecast_does_not_read_current_day(self):
+        from history_engine import next_day_forecast,DAY
+        rows=[{"day":i,"sold":10+i} for i in range(10)]
+        before=next_day_forecast(rows,"sold",10*DAY)
+        after=next_day_forecast(rows+[{"day":10,"sold":999999}],"sold",10*DAY)
+        self.assertEqual(before,after)
+        self.assertEqual(before["status"],"exploratory_forecast")
+        self.assertEqual(before["model"],"last_day")
+        self.assertEqual(before["estimated_units"],19)
+        self.assertGreater(before["walkforward_days"],0)
+    def test_forecast_gap_not_fabricated(self):
+        from history_engine import next_day_forecast,DAY
+        rows=[{"day":i,"sold":20} for i in range(9)]
+        self.assertEqual(next_day_forecast(rows,"sold",10*DAY)["status"],"insufficient_recent_flow")
+    def test_recipe_cache_metadata(self):
+        from recipe_engine import load_recipes_with_metadata
+        from unittest.mock import patch
+        import tempfile,os
+        data={"recipes":[{"id":10}],"vendor":{}}
+        with tempfile.TemporaryDirectory() as d:
+            with patch.dict(os.environ,{"AH_RECIPE_CACHE":d+"/recipes.json"}),patch("recipe_engine.get",return_value=data) as fetch:
+                _,a=load_recipes_with_metadata()
+                _,b=load_recipes_with_metadata()
+                self.assertEqual(a["recipe_data_source"],"api")
+                self.assertEqual(b["recipe_data_source"],"cache")
+                self.assertEqual(a["recipe_fetched_at_unix_s"],b["recipe_fetched_at_unix_s"])
+                self.assertEqual(fetch.call_count,1)
 if __name__=="__main__":
     unittest.main()
