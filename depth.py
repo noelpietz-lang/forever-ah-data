@@ -26,7 +26,7 @@ def analyze(c,d,snapshot):
     if t!=snapshot:
         raise ValueError("Order book and overview timestamps differ")
     book=d["book"]
-    if not book or any(len(row)!=3 or not all(positive(v) for v in row) for row in book):
+    if not book or any(len(row)!=3 or not all(type(v)==int and v>0 for v in row) or row[2]>row[1] for row in book):
         raise ValueError("Invalid book")
     if any(book[i][0]>=book[i+1][0] for i in range(len(book)-1)):
         raise ValueError("Unsorted price levels")
@@ -41,31 +41,42 @@ def analyze(c,d,snapshot):
         if positive(p): targets.add(math.floor(p))
     for p,_,_ in book[1:12]:
         targets.add(p-1)
-    scenarios=[]
+    scenarios=[]; speculative=[]
     for target in sorted(targets):
         if target*(1-FEE)<=book[0][0]: continue
         below=[r for r in book if r[0]<=target]
         if not below: continue
+        # Compare affordable cheapest-first prefixes, including partial levels.
+        # All quantities are hypothetical commodity units, not verified stack orders.
         units=cost=0
+        prefixes=[]
         for p,q,_ in below:
             if p>=target*(1-FEE): break
             take=min(q,(BUDGET-cost)//p)
+            for n in sorted({take//4,take//2,3*take//4,take}):
+                if n>0: prefixes.append((units+n,cost+n*p))
             units+=take
             cost+=take*p
             if take<q: break
-        if not units: continue
-        # Aggregate book cannot establish individual stack sizes.
-        competing=sum(r[1] for r in below)-units
-        complete_to_target=not d.get("bookMore") or target<book[-1][0]
+        if not prefixes: continue
+        total_visible=sum(r[1] for r in below)
+        complete_to_target=(type(d.get("bookMore"))==int and d["bookMore"]==0) or target<book[-1][0]
         sold24=sum(r[2] for r in trades if r[0]>t-DAY and r[1]>=target)
         sold7=sum(r[2] for r in trades if r[1]>=target)
         sure7=sum(r[3] for r in confirmed if r[1]>=target)
         sure24=sum(r[3] for r in confirmed if r[0]>t-DAY and r[1]>=target)
-        net=math.floor(units*target*(1-FEE))-cost
-        stress=math.floor(units*target*.8*(1-FEE))-cost
-        scenarios.append({"target_copper":target,"hypothetical_units":units,"cost_copper":cost,"net_before_lost_deposits":net,"stress_20pct_price_drop":stress,"zero_sales_cash_tied":cost,"break_even_unit_copper":math.ceil(cost/units/(1-FEE)),"remaining_units_at_or_below_target_visible":competing,"book_complete_to_target":complete_to_target,"observed_trade_units_at_or_above_target_24h":sold24,"observed_trade_units_at_or_above_target_7d":sold7,"confirmed_subset_7d":sure7,"ranking_proxy":execution_priority(net,units,competing,sure24,c.get("added24"),complete_to_target)})
+        alternatives=[]
+        for units,cost in prefixes:
+            competing=total_visible-units
+            net=math.floor(units*target*(1-FEE))-cost
+            stress=math.floor(units*target*.8*(1-FEE))-cost
+            alternatives.append({"target_copper":target,"hypothetical_units":units,"cost_copper":cost,"net_before_lost_deposits":net,"stress_20pct_price_drop":stress,"zero_sales_cash_tied":cost,"break_even_unit_copper":math.ceil(cost/units/(1-FEE)),"remaining_units_at_or_below_target_visible":competing,"book_complete_to_target":complete_to_target,"observed_trade_units_at_or_above_target_24h":sold24,"observed_trade_units_at_or_above_target_7d":sold7,"confirmed_subset_7d":sure7,"ranking_proxy":execution_priority(net,units,competing,sure24,c.get("added24"),complete_to_target)})
+        # One ranked scenario per target, so different sizes do not crowd out
+        # other price hypotheses. Retain the max-profit alternative separately.
+        scenarios.append(max(alternatives,key=lambda r:(r["ranking_proxy"],r["net_before_lost_deposits"])))
+        speculative.append(max(alternatives,key=lambda r:r["net_before_lost_deposits"]))
     ranked=sorted(scenarios,key=lambda r:(r["ranking_proxy"],r["net_before_lost_deposits"]),reverse=True)
-    spec=sorted(scenarios,key=lambda r:r["net_before_lost_deposits"],reverse=True)
+    spec=sorted(speculative,key=lambda r:r["net_before_lost_deposits"],reverse=True)
     return {"id":c["id"],"name":c["name"],"book_snapshot_ms":t,"visible_levels":len(book),"additional_levels":d.get("bookMore"),"best_ask":book[0][0],"trades_rows_returned":len(d.get("trades",[])),"earliest_observed_trade_ms":min((r[0] for r in trades),default=None),"volume_24h_overview":c.get("vol24"),"added_24h_overview":c.get("added24"),"scenarios":ranked[:3],"speculative_scenario":spec[0] if spec else None,"source":c["source"]}
 
 def select_candidates(candidates, snapshot, limit=10, followup_ids=()):
