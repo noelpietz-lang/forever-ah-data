@@ -1,8 +1,263 @@
 {
   "market": "eu-2-110",
-  "snapshot_ms": 1796361464000,
-  "status": "insufficient_coverage",
-  "eligible_items": 0,
-  "training_start_ms": 1795843064000,
-  "holdout_start_ms": 1796102264000
+  "snapshot_ms": 1796365063000,
+  "status": "exploratory_holdout",
+  "eligible_items": 1,
+  "training_start_ms": 1795846663000,
+  "holdout_start_ms": 1796105863000,
+  "comparisons": [
+    {
+      "selected_discount_bps": 3000,
+      "train": {
+        "start_cash": 1000000,
+        "ending_cash": 1000000,
+        "unsold_inventory_cost": 0,
+        "held_deposits": 0,
+        "modeled_entries": 0,
+        "modeled_sales": 0,
+        "expired_positions": 0,
+        "open_positions": 0,
+        "modeled_closed_profit": 0,
+        "modeled_lost_deposits": 0,
+        "actual_profit": null,
+        "assumptions": {
+          "fee_bps": 500,
+          "deposit_per_unit": 0,
+          "queue_units": 1,
+          "entry_discount_bps": 3000,
+          "unit_per_entry": 1
+        }
+      },
+      "holdout": {
+        "start_cash": 1000000,
+        "ending_cash": 690605,
+        "unsold_inventory_cost": 309395,
+        "held_deposits": 0,
+        "modeled_entries": 1,
+        "modeled_sales": 0,
+        "expired_positions": 1,
+        "open_positions": 1,
+        "modeled_closed_profit": 0,
+        "modeled_lost_deposits": 0,
+        "actual_profit": null,
+        "assumptions": {
+          "fee_bps": 500,
+          "deposit_per_unit": 0,
+          "queue_units": 1,
+          "entry_discount_bps": 3000,
+          "unit_per_entry": 1
+        }
+      },
+      "fixed_20pct_holdout": {
+        "start_cash": 1000000,
+        "ending_cash": 440405,
+        "unsold_inventory_cost": 559595,
+        "held_deposits": 0,
+        "modeled_entries": 1,
+        "modeled_sales": 0,
+        "expired_positions": 1,
+        "open_positions": 1,
+        "modeled_closed_profit": 0,
+        "modeled_lost_deposits": 0,
+        "actual_profit": null,
+        "assumptions": {
+          "fee_bps": 500,
+          "deposit_per_unit": 0,
+          "queue_units": 1,
+          "entry_discount_bps": 2000,
+          "unit_per_entry": 1
+        }
+      }
+    },
+    {
+      "selected_discount_bps": 3000,
+      "train": {
+        "start_cash": 1000000,
+        "ending_cash": 1000000,
+        "unsold_inventory_cost": 0,
+        "held_deposits": 0,
+        "modeled_entries": 0,
+        "modeled_sales": 0,
+        "expired_positions": 0,
+        "open_positions": 0,
+        "modeled_closed_profit": 0,
+        "modeled_lost_deposits": 0,
+        "actual_profit": null,
+        "assumptions": {
+          "fee_bps": 500,
+          "deposit_per_unit": 100,
+          "queue_units": 1,
+          "entry_discount_bps": 3000,
+          "unit_per_entry": 1
+        }
+      },
+      "holdout": {
+        "start_cash": 1000000,
+        "ending_cash": 690505,
+        "unsold_inventory_cost": 309395,
+        "held_deposits": 0,
+        "modeled_entries": 1,
+        "modeled_sales": 0,
+        "expired_positions": 1,
+        "open_positions": 1,
+        "modeled_closed_profit": 0,
+        "modeled_lost_deposits": 100,
+        "actual_profit": null,
+        "assumptions": {
+          "fee_bps": 500,
+          "deposit_per_unit": 100,
+          "queue_units": 1,
+          "entry_discount_bps": 3000,
+          "unit_per_entry": 1
+        }
+      },
+      "fixed_20pct_holdout": {
+        "start_cash": 1000000,
+        "ending_cash": 440305,
+        "unsold_inventory_cost": 559595,
+        "held_deposits": 0,
+        "modeled_entries": 1,
+        "modeled_sales": 0,
+        "expired_positions": 1,
+        "open_positions": 1,
+        "modeled_closed_profit": 0,
+        "modeled_lost_deposits": 100,
+        "actual_profit": null,
+        "assumptions": {
+          "fee_bps": 500,
+          "deposit_per_unit": 100,
+          "queue_units": 1,
+          "entry_discount_bps": 2000,
+          "unit_per_entry": 1
+        }
+      }
+    },
+    {
+      "selected_discount_bps": 3000,
+      "train": {
+        "start_cash": 1000000,
+        "ending_cash": 1000000,
+        "unsold_inventory_cost": 0,
+        "held_deposits": 0,
+        "modeled_entries": 0,
+        "modeled_sales": 0,
+        "expired_positions": 0,
+        "open_positions": 0,
+        "modeled_closed_profit": 0,
+        "modeled_lost_deposits": 0,
+        "actual_profit": null,
+        "assumptions": {
+          "fee_bps": 500,
+          "deposit_per_unit": 0,
+          "queue_units": 10,
+          "entry_discount_bps": 3000,
+          "unit_per_entry": 1
+        }
+      },
+      "holdout": {
+        "start_cash": 1000000,
+        "ending_cash": 690605,
+        "unsold_inventory_cost": 309395,
+        "held_deposits": 0,
+        "modeled_entries": 1,
+        "modeled_sales": 0,
+        "expired_positions": 1,
+        "open_positions": 1,
+        "modeled_closed_profit": 0,
+        "modeled_lost_deposits": 0,
+        "actual_profit": null,
+        "assumptions": {
+          "fee_bps": 500,
+          "deposit_per_unit": 0,
+          "queue_units": 10,
+          "entry_discount_bps": 3000,
+          "unit_per_entry": 1
+        }
+      },
+      "fixed_20pct_holdout": {
+        "start_cash": 1000000,
+        "ending_cash": 440405,
+        "unsold_inventory_cost": 559595,
+        "held_deposits": 0,
+        "modeled_entries": 1,
+        "modeled_sales": 0,
+        "expired_positions": 1,
+        "open_positions": 1,
+        "modeled_closed_profit": 0,
+        "modeled_lost_deposits": 0,
+        "actual_profit": null,
+        "assumptions": {
+          "fee_bps": 500,
+          "deposit_per_unit": 0,
+          "queue_units": 10,
+          "entry_discount_bps": 2000,
+          "unit_per_entry": 1
+        }
+      }
+    },
+    {
+      "selected_discount_bps": 3000,
+      "train": {
+        "start_cash": 1000000,
+        "ending_cash": 1000000,
+        "unsold_inventory_cost": 0,
+        "held_deposits": 0,
+        "modeled_entries": 0,
+        "modeled_sales": 0,
+        "expired_positions": 0,
+        "open_positions": 0,
+        "modeled_closed_profit": 0,
+        "modeled_lost_deposits": 0,
+        "actual_profit": null,
+        "assumptions": {
+          "fee_bps": 500,
+          "deposit_per_unit": 100,
+          "queue_units": 10,
+          "entry_discount_bps": 3000,
+          "unit_per_entry": 1
+        }
+      },
+      "holdout": {
+        "start_cash": 1000000,
+        "ending_cash": 690505,
+        "unsold_inventory_cost": 309395,
+        "held_deposits": 0,
+        "modeled_entries": 1,
+        "modeled_sales": 0,
+        "expired_positions": 1,
+        "open_positions": 1,
+        "modeled_closed_profit": 0,
+        "modeled_lost_deposits": 100,
+        "actual_profit": null,
+        "assumptions": {
+          "fee_bps": 500,
+          "deposit_per_unit": 100,
+          "queue_units": 10,
+          "entry_discount_bps": 3000,
+          "unit_per_entry": 1
+        }
+      },
+      "fixed_20pct_holdout": {
+        "start_cash": 1000000,
+        "ending_cash": 440305,
+        "unsold_inventory_cost": 559595,
+        "held_deposits": 0,
+        "modeled_entries": 1,
+        "modeled_sales": 0,
+        "expired_positions": 1,
+        "open_positions": 1,
+        "modeled_closed_profit": 0,
+        "modeled_lost_deposits": 100,
+        "actual_profit": null,
+        "assumptions": {
+          "fee_bps": 500,
+          "deposit_per_unit": 100,
+          "queue_units": 10,
+          "entry_discount_bps": 2000,
+          "unit_per_entry": 1
+        }
+      }
+    }
+  ],
+  "warning": "Ex-post item selection, modeled fills and assumed fees/queue/deposit, incomplete observations. Independent cash per run. No actual profit or live strategy approval."
 }

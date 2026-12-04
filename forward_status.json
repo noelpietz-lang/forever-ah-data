@@ -1,6 +1,6 @@
 {
   "market": "eu-2-110",
-  "snapshot_ms": 1796361464000,
+  "snapshot_ms": 1796365063000,
   "status": "exploratory_forward_observation",
   "evaluated_hypotheses": 0,
   "target_volume_supported": 0,
@@ -10,7 +10,7 @@
   "incomplete_sample_hypotheses": 0,
   "no_eligible_intervals": 0,
   "prior_snapshot_ms": 1796350669000,
-  "current_snapshot_ms": 1796361464000,
+  "current_snapshot_ms": 1796365063000,
   "prior_report_generated_ms": 1796353044000,
   "warning": "Earlier hypotheses only; entry, queue and individual sale unverified. Independent virtual budget for this cohort, no actual realized profit.",
   "prior_candidates": 10,
