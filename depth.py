@@ -71,6 +71,7 @@ def main():
     selected=select_candidates(candidates,overview["snapshot_ms"])
     from history_engine import hourly_rows, evaluate_history, quote_replay, aggregate
     from paper_engine import replay_portfolio
+    from strategy_engine import compare
     results=[]; errors=[]; histories=[]; history_errors=0; replay_inputs={}
     for c in selected:
         try:
@@ -86,7 +87,7 @@ def main():
                 since=method.get("since")
                 if method.get("v")==2 and type(since)==int and since>0:
                     trades=[r for r in d.get("trades",[]) if len(r)==4 and type(r[0])==int and since<=r[0]<=overview["snapshot_ms"]]
-                    replay_inputs[c["id"]]={"rows":[r for r in hourly if r["t"]>=since],"trades":trades}
+                    replay_inputs[c["id"]]={"rows":[r for r in hourly if r["t"]>=since],"trades":trades,"trades_truncated":len(d.get("trades",[]))>=200}
                 histories.append(h)
             except (ValueError,TypeError,KeyError):
                 history_errors+=1
@@ -94,6 +95,7 @@ def main():
             errors.append({"id":c["id"],"error":str(e)[:250]})
         time.sleep(2)
     paper=[replay_portfolio(replay_inputs,queue_units=q,deposit=deposit,discount_bps=discount) for q in (1,10) for deposit in (0,100) for discount in (1000,2000)]
+    save("strategy_status.json",{"market":KEY,"snapshot_ms":overview["snapshot_ms"],**compare(replay_inputs,overview["snapshot_ms"])})
     save("paper_status.json",{"market":KEY,"snapshot_ms":overview["snapshot_ms"],"status":"experimental_replay","items":len(replay_inputs),"scenarios":paper,"warning":"Ex-post selected items, one-unit modeled entries, incomplete inferred trade sample, queue unknown, assumed deposit; not actual fills, not validated strategy, scenario accounts independent."})
     save("history_status.json",{"market":KEY,"snapshot_ms":overview["snapshot_ms"],"status":"partial" if history_errors or errors else "ok","history_errors":history_errors,**aggregate(histories),"warning":"Historical observations only; quote crossings are not fills. No raw history stored; forecast accuracy not yet validated across independently selected markets."})
     save("depth_report.json",{"schema":1,"market":KEY,"snapshot_ms":overview["snapshot_ms"],"generated_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"selection_policy":"four priority markets plus rotating discovery slots by source hour","candidate_pool_size":len(candidates),"selected_ids":[c["id"] for c in selected],"attempted":len(selected),"succeeded":len(results),"errors":errors,"warning":"Hypothetical scenarios only. Aggregated price levels cannot prove stack sizes, trades are capped at 200 rows and partly inferred; target-price counts are observed lower-coverage samples, not demand forecasts. 5% fee assumption, deposits excluded. No executable recommendation without live check. Budget per scenario, alternatives not additive.","results":results})
