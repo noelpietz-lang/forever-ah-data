@@ -6,6 +6,18 @@ BUDGET=1000000
 FEE=.05
 DAY=86400000
 
+def execution_priority(net,units,competing,sure24,added24,complete):
+    """Conservative ranking proxy, not a predicted fill or profit."""
+    if not complete or not positive(sure24) or not positive(net):
+        return 0
+    if not isinstance(added24,(int,float)) or isinstance(added24,bool) or not math.isfinite(added24) or added24<0:
+        return 0
+    # Charge all visible cheaper/equal stock ahead of the hypothetical purchase.
+    # All-market new listings are a pressure proxy, not a target-price forecast.
+    capacity=min(1,max(0,sure24-competing)/max(1,units))
+    pressure=sure24/max(1,sure24+added24)
+    return round(net*capacity*pressure/(1+units/100))
+
 def analyze(c,d,snapshot):
     h=d["house"]
     if (h["key"],h["region"],h["grp"],h["faction"])!=(KEY,"eu",1,"alliance") or d["item"]["id"]!=c["id"]:
@@ -21,6 +33,9 @@ def analyze(c,d,snapshot):
     if book[0][0]!=c["ask"]:
         raise ValueError("Best ask differs from overview")
     trades=[r for r in d.get("trades",[]) if len(r)==4 and t-7*DAY<r[0]<=t and positive(r[1]) and positive(r[2])]
+    method=d.get("method") or {}
+    since=method.get("since")
+    confirmed=[r for r in trades if method.get("v")==2 and type(since)==int and r[0]>=since and positive(r[3]) and r[3]<=r[2]]
     targets=set()
     for p in (c.get("supported_target_proxy"),c.get("mean_inferred_sale"),c.get("median_hourly_ask")):
         if positive(p): targets.add(math.floor(p))
@@ -44,11 +59,12 @@ def analyze(c,d,snapshot):
         complete_to_target=not d.get("bookMore") or target<book[-1][0]
         sold24=sum(r[2] for r in trades if r[0]>t-DAY and r[1]>=target)
         sold7=sum(r[2] for r in trades if r[1]>=target)
-        sure7=sum(r[3] or 0 for r in trades if r[1]>=target)
+        sure7=sum(r[3] for r in confirmed if r[1]>=target)
+        sure24=sum(r[3] for r in confirmed if r[0]>t-DAY and r[1]>=target)
         net=math.floor(units*target*(1-FEE))-cost
         stress=math.floor(units*target*.8*(1-FEE))-cost
-        scenarios.append({"target_copper":target,"hypothetical_units":units,"cost_copper":cost,"net_before_lost_deposits":net,"stress_20pct_price_drop":stress,"zero_sales_cash_tied":cost,"break_even_unit_copper":math.ceil(cost/units/(1-FEE)),"remaining_units_at_or_below_target_visible":competing,"book_complete_to_target":complete_to_target,"observed_trade_units_at_or_above_target_24h":sold24,"observed_trade_units_at_or_above_target_7d":sold7,"confirmed_subset_7d":sure7,"ranking_proxy":round(net*min(1,sold7/max(1,units+competing))/max(1,1+competing/max(1,sold7)))})
-    ranked=sorted(scenarios,key=lambda r:r["ranking_proxy"],reverse=True)
+        scenarios.append({"target_copper":target,"hypothetical_units":units,"cost_copper":cost,"net_before_lost_deposits":net,"stress_20pct_price_drop":stress,"zero_sales_cash_tied":cost,"break_even_unit_copper":math.ceil(cost/units/(1-FEE)),"remaining_units_at_or_below_target_visible":competing,"book_complete_to_target":complete_to_target,"observed_trade_units_at_or_above_target_24h":sold24,"observed_trade_units_at_or_above_target_7d":sold7,"confirmed_subset_7d":sure7,"ranking_proxy":execution_priority(net,units,competing,sure24,c.get("added24"),complete_to_target)})
+    ranked=sorted(scenarios,key=lambda r:(r["ranking_proxy"],r["net_before_lost_deposits"]),reverse=True)
     spec=sorted(scenarios,key=lambda r:r["net_before_lost_deposits"],reverse=True)
     return {"id":c["id"],"name":c["name"],"book_snapshot_ms":t,"visible_levels":len(book),"additional_levels":d.get("bookMore"),"best_ask":book[0][0],"trades_rows_returned":len(d.get("trades",[])),"earliest_observed_trade_ms":min((r[0] for r in trades),default=None),"volume_24h_overview":c.get("vol24"),"added_24h_overview":c.get("added24"),"scenarios":ranked[:3],"speculative_scenario":spec[0] if spec else None,"source":c["source"]}
 
