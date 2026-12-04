@@ -14,7 +14,7 @@ def health(status,overview,depth,now_ms):
     if status.get("status")!="ok": issues.append("scanner status not ok")
     if depth.get("succeeded",0)!=depth.get("attempted"): issues.append("partial detail coverage")
     if not depth.get("attempted"): issues.append("no detail requests")
-    return {"market":KEY,"snapshot_ms":t,"status":"warning" if issues else "ok","issues":issues,"detail_errors":depth.get("errors",[])}
+    return {"market":KEY,"snapshot_ms":t,"snapshot_age_minutes":round((now_ms-t)/60000,1) if type(t)==int else None,"status":"warning" if issues else "ok","issues":issues,"detail_errors":depth.get("errors",[])}
 
 def scenarios(depth):
     rows=[]
@@ -49,11 +49,20 @@ def main():
     depth=read("depth_report.json")
     status=read("market_status.json")
     h=health(status,overview,depth,int(datetime.datetime.now(datetime.timezone.utc).timestamp()*1000))
+    reports={name:read(name+".json",{}) for name in ("recipe_status","history_status","paper_status","strategy_status","forward_status")}
+    for name,d in reports.items():
+        if d.get("market")!=KEY or d.get("snapshot_ms")!=overview.get("snapshot_ms"):
+            h["issues"].append(name+": missing or mismatched snapshot")
+    if reports["recipe_status"].get("status")!="ok": h["issues"].append("recipe analysis failed")
+    if reports["history_status"].get("status")!="ok": h["issues"].append("history analysis incomplete")
+    if h["issues"]:h["status"]="warning"
+    old_history=read("research_history.json",[])
+    h["snapshot_previously_recorded"]=any(x["snapshot_ms"]==overview["snapshot_ms"] for x in old_history)
     save("health_report.json",h)
-    history=append_history(read("research_history.json",[]),h,overview,depth)
+    history=append_history(old_history,h,overview,depth)
     save("research_history.json",history)
     rows=scenarios(depth) if h["status"]=="ok" else []
     # Scenario calculations are not exported by default while data rights are unresolved.
     # No provider prices, volumes or per-item hypotheses added to the public repository.
-    save("research_status.json",{"market":KEY,"snapshot_ms":overview["snapshot_ms"],"scenario_count":len(rows),"history_snapshots":len(history),"publication":"aggregate operational metrics only","tsm":"research calculations implemented; stack sizes and deposit unknown; no importable operations","paper":"hypothesis helper implemented; persistent item-level experiment disabled pending data rights","forecast":"not validated; historical operational aggregates only"})
+    save("research_status.json",{"market":KEY,"snapshot_ms":overview["snapshot_ms"],"scenario_count":len(rows),"history_snapshots":len(history),"publication":"aggregate operational metrics only","tsm":"research calculations implemented; stack sizes and deposit unknown; no importable operations","paper":reports["paper_status"].get("status","missing"),"forecast":reports["history_status"].get("status","missing"),"strategy":reports["strategy_status"].get("status","missing"),"forward":reports["forward_status"].get("status","missing"),"validation":"Historical and synthetic evaluation only; independently selected live cohorts still need evidence"})
 if __name__=="__main__":main()
