@@ -76,7 +76,7 @@ def main():
     results=[]; errors=[]; histories=[]; history_errors=0; replay_inputs={}; forward_details={}
     for c in selected:
         try:
-            d=get("/api/m/"+KEY+"/item/"+str(c["id"])+"?hours=168&v="+str(overview["snapshot_ms"]))
+            d=get("/api/m/"+KEY+"/item/"+str(c["id"])+"?hours=336&v="+str(overview["snapshot_ms"]))
             # Provider includes siblings; never use, compare, or persist them.
             d.pop("siblings",None)
             results.append(analyze(c,d,overview["snapshot_ms"]))
