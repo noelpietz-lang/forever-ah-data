@@ -70,6 +70,27 @@ def bargain_priority(c):
     # Continuous workload penalty: 100 units is a reference, not a limit.
     return round(units*margin*sure/max(1,sure+added)/(1+units/100))
 
+def snipe_priority(c):
+    """Single-unit bargain research: next quote AND recent quote median.
+
+    Overview has only 24h quotes. Seven-day confirmation happens in depth.py.
+    Estimated non-commodity flow remains exploratory, never confirmed demand.
+    """
+    a,nxt,hist,vol,added,sure=(c.get(k) for k in
+        ("ask","ask2","median_hourly_ask","vol24","added24","sure24"))
+    if not all(positive(v) for v in (a,nxt,hist,vol)): return 0
+    if not isinstance(added,(int,float)) or isinstance(added,bool) or not math.isfinite(added) or added<0: return 0
+    margin=math.floor(min(nxt-1,hist)*.95)-a
+    if margin<=0: return 0
+    if c.get("estimated_only"):
+        activity=vol
+        confidence=.25 # Exploration preference, not a probability.
+    elif positive(sure):
+        activity=min(sure,vol)
+        confidence=1
+    else: return 0
+    return round(margin*min(1,activity)*activity/max(1,activity+added)*confidence)
+
 def main():
     import os
     m=json.loads(pathlib.Path(os.environ["AH_INPUT"]).read_text()) if os.environ.get("AH_INPUT") else get("/api/m/"+KEY)
@@ -78,10 +99,14 @@ def main():
     # Compact derived research, not a public mirror of provider raw data.
     affordable=[x for x in candidates if x["ask"]<=1000000]
     by_scale=sorted(affordable,key=lambda x:(bargain_priority(x),x["ranking_proxy"]),reverse=True)
+    by_snipe=sorted((x for x in affordable if snipe_priority(x)>0),key=snipe_priority,reverse=True)
+    # Two scalable markets and up to two isolated bargain markets in the four
+    # priority slots; keep existing followup and rotation budgets unchanged.
+    priority=list({x['id']:x for x in by_scale[:2]+by_snipe[:4]+by_scale[:4]}.values())[:4]
     by_unit=sorted(affordable,key=lambda x:x["supported_margin_proxy"]*x["flow_weight"],reverse=True)
     exploratory=sorted(affordable,key=lambda x:x["unit_margin_proxy"],reverse=True)
-    selected={x["id"]:x for x in by_scale[:40]+by_unit[:20]+exploratory[:10] if x["ask"]<=1000000}
-    report={"schema":2,"market":KEY,"source":BASE+"/data/","snapshot_ms":m["t"],"generated_at":now,"items_seen":len(m["items"]),"items_priced":priced,"signals_found":len(candidates),"published_candidates":len(selected),"candidate_limit_reason":"compact output; full overview screened; ranked by cheap depth, confirmed activity, supply pressure and workload proxy; separate exploratory signals","fee_assumption":0.05,"budget_proxy_copper":1000000,"warning":"Discovery only. No stack size, order book, target-price demand, or deposits verified. No executable buy recommendations. Sales inferred.","candidates":list(selected.values())}
+    selected={x["id"]:x for x in priority+by_scale[:40]+by_unit[:20]+exploratory[:10] if x["ask"]<=1000000}
+    report={"schema":2,"market":KEY,"source":BASE+"/data/","snapshot_ms":m["t"],"generated_at":now,"items_seen":len(m["items"]),"items_priced":priced,"signals_found":len(candidates),"published_candidates":len(selected),"candidate_limit_reason":"compact output; full overview screened; priority slots split between scalable bargains and isolated underpricing; confirmed activity, supply pressure and workload proxy; separate exploratory signals","fee_assumption":0.05,"budget_proxy_copper":1000000,"warning":"Discovery only. No stack size, order book, target-price demand, or deposits verified. No executable buy recommendations. Sales inferred.","candidates":list(selected.values())}
     save("opportunities.json",report)
     try:
         from recipe_engine import evaluate, load_recipes_with_metadata, material_signals
