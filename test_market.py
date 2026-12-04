@@ -216,5 +216,61 @@ class HistoryTests(unittest.TestCase):
         from history_engine import quote_replay,HOUR
         rows=[{"t":T+i*HOUR,"ask":100} for i in range(12)]+[{"t":T+12*HOUR,"ask":50}]
         self.assertEqual(quote_replay(rows,budget=49)["hypothetical_quote_entries"],0)
+class PaperTests(unittest.TestCase):
+    def fixture(self):
+        from history_engine import HOUR
+        rows=[{"t":T+i*HOUR,"ask":100} for i in range(12)]
+        rows.append({"t":T+12*HOUR,"ask":50})
+        return rows,HOUR
+    def test_paper_no_same_hour_fill(self):
+        from paper_engine import replay_portfolio
+        rows,H=self.fixture()
+        r=replay_portfolio({1:{"rows":rows,"trades":[[T+12*H,100,100,100]]}},budget=100,deposit=10)
+        self.assertEqual(r["ending_cash"],40)
+        self.assertEqual(r["modeled_sales"],0)
+        self.assertEqual(r["held_deposits"],10)
+    def test_paper_confirmed_market_trade_only_model(self):
+        from paper_engine import replay_portfolio
+        rows,H=self.fixture()
+        trades=[[T+13*H,100,20,10]]
+        r=replay_portfolio({1:{"rows":rows,"trades":trades}},budget=100,deposit=10,queue_units=10)
+        self.assertEqual(r["ending_cash"],145)
+        self.assertEqual(r["modeled_sales"],1)
+        self.assertIsNone(r["actual_profit"])
+    def test_paper_unconfirmed_not_sale(self):
+        from paper_engine import replay_portfolio
+        rows,H=self.fixture()
+        r=replay_portfolio({1:{"rows":rows,"trades":[[T+13*H,100,20,0]]}},budget=100)
+        self.assertEqual(r["modeled_sales"],0)
+    def test_paper_shared_budget(self):
+        from paper_engine import replay_portfolio
+        rows,H=self.fixture()
+        r=replay_portfolio({1:{"rows":rows,"trades":[]},2:{"rows":rows,"trades":[]}},budget=60)
+        self.assertEqual(r["modeled_entries"],1)
+        self.assertEqual(r["ending_cash"],10)
+    def test_paper_expired_inventory_not_cash(self):
+        from paper_engine import replay_portfolio
+        rows,H=self.fixture()
+        rows.append({"t":T+40*H,"ask":500})
+        r=replay_portfolio({1:{"rows":rows,"trades":[]}},budget=100,deposit=10)
+        self.assertEqual(r["expired_positions"],1)
+        self.assertEqual(r["modeled_lost_deposits"],10)
+        self.assertEqual(r["unsold_inventory_cost"],50)
+        self.assertEqual(r["ending_cash"],40)
+    def test_tsm_fee_math(self):
+        from paper_engine import manual_tsm
+        r=manual_tsm(100,200,1000,3,10,5)
+        self.assertEqual(r["shopping_max"],"1s75c")
+        self.assertEqual(r["auctioning_min"],"1s22c")
+        self.assertEqual(r["auctioning_normal"],"2s")
+        self.assertIsNone(r["stack_size"])
+    def test_tsm_budget_rejected(self):
+        from paper_engine import manual_tsm
+        self.assertEqual(manual_tsm(100,200,300,3,10)["status"],"not_affordable_or_unprofitable")
+    def test_daily_partial_and_duplicates(self):
+        from history_engine import daily_prices,DAY
+        t=T//DAY*DAY
+        d={"daily":{"f":["d","close","hours"],"rows":[[t-DAY,100,24],[t-DAY,100,24],[t,200,2]]}}
+        self.assertEqual(daily_prices(d,T),[{"t":t-DAY,"close":100,"hours":24}])
 if __name__=="__main__":
     unittest.main()
