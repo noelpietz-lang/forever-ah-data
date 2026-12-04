@@ -439,8 +439,8 @@ class ScanGuardTests(unittest.TestCase):
         from scan_guard import decision
         status,attempt,ts=self.fixtures()
         attempt["reserved_at"]=ts(12000)
-        self.assertEqual(decision(15659,status,attempt),(False,15660))
-        self.assertEqual(decision(15660,status,attempt),(True,15660))
+        self.assertEqual(decision(16199,status,attempt),(False,16200))
+        self.assertEqual(decision(16200,status,attempt),(True,16200))
     def test_invalid_or_future_timestamp_fails_closed(self):
         from scan_guard import decision
         status,attempt,ts=self.fixtures()
