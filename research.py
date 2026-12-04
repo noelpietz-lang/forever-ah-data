@@ -40,7 +40,7 @@ def paper_probe(old,rows,t):
     best=rows[0]
     return (old+[{"snapshot_ms":t,"item_id":best["id"],"status":"hypothesis_only","execution":"unverified_stack_and_latency","review_after_ms":t+DAY,"realized_profit":None}])[-2160:]
 
-def main():
+def main(now_ms=None):
     def read(name,default=None):
         p=ROOT/name
         if not p.exists() and default is not None:return default
@@ -48,7 +48,7 @@ def main():
     overview=read("opportunities.json")
     depth=read("depth_report.json")
     status=read("market_status.json")
-    h=health(status,overview,depth,int(datetime.datetime.now(datetime.timezone.utc).timestamp()*1000))
+    h=health(status,overview,depth,int(datetime.datetime.now(datetime.timezone.utc).timestamp()*1000) if now_ms is None else now_ms)
     reports={name:read(name+".json",{}) for name in ("recipe_status","history_status","paper_status","strategy_status","forward_status")}
     for name,d in reports.items():
         if d.get("market")!=KEY or d.get("snapshot_ms")!=overview.get("snapshot_ms"):
