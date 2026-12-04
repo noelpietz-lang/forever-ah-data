@@ -318,5 +318,36 @@ class StrategyTests(unittest.TestCase):
         rows=[{"t":T+i*HOUR,"ask":100} for i in range(12)]+[{"t":T+12*HOUR,"ask":50}]
         r=replay_portfolio({1:{"rows":rows,"trades":[]}},start_at=T+13*HOUR)
         self.assertEqual(r["modeled_entries"],0)
+class ForwardTests(unittest.TestCase):
+    def fixture(self):
+        import datetime
+        from history_engine import HOUR
+        p={"market":KEY,"snapshot_ms":T-3*HOUR,"generated_at":datetime.datetime.fromtimestamp((T-2.5*HOUR)/1000,datetime.timezone.utc).isoformat(),"results":[{"id":1,"scenarios":[{"ranking_proxy":10,"book_complete_to_target":True,"cost_copper":100,"hypothetical_units":2,"target_copper":80}]}]}
+        c={"market":KEY,"snapshot_ms":T}
+        d={"series":{"t":[T-3*HOUR,T-2*HOUR,T-HOUR,T],"ask":[100]*4,"sold":[0,3,2,1],"added":[0]*4},"method":{"v":2,"since":T-10*HOUR},"trades":[[T-2*HOUR,80,3,3],[T-HOUR,80,2,2]]}
+        return p,c,{1:d}
+    def test_forward_excludes_overlapping_interval(self):
+        from forward_engine import assess
+        p,c,d=self.fixture()
+        r=assess(p,c,d)
+        self.assertEqual(r["evaluated_hypotheses"],1)
+        self.assertEqual(r["confirmed_target_volume_supported"],1)
+        self.assertEqual(r["hypothetical_unconfirmed_capital"],100)
+        d[1]["trades"].pop()
+        self.assertEqual(assess(p,c,d)["confirmed_target_volume_supported"],0)
+    def test_forward_same_snapshot(self):
+        from forward_engine import assess
+        p,c,d=self.fixture();p["snapshot_ms"]=c["snapshot_ms"]
+        self.assertEqual(assess(p,c,d)["status"],"same_or_out_of_order_snapshot")
+    def test_forward_budget(self):
+        from forward_engine import assess
+        p,c,d=self.fixture()
+        self.assertEqual(assess(p,c,d,budget=99)["evaluated_hypotheses"],0)
+    def test_forward_capped_sample_not_zero_sales(self):
+        from forward_engine import assess
+        p,c,d=self.fixture();d[1]["trades"]=[[T,100+i,1,1] for i in range(200)]
+        r=assess(p,c,d)
+        self.assertEqual(r["incomplete_sample_hypotheses"],1)
+        self.assertEqual(r["evaluated_hypotheses"],0)
 if __name__=="__main__":
     unittest.main()
