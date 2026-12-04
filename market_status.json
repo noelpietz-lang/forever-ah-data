@@ -1,10 +1,10 @@
 {
   "status": "ok",
-  "updated_at": "2026-12-04T09:55:20.361441+00:00",
-  "snapshot_ms": 1796375869000,
+  "updated_at": "2026-12-04T11:23:54.292197+00:00",
+  "snapshot_ms": 1796383074000,
   "market": "eu-2-110",
-  "items_seen": 7244,
-  "items_priced": 7160,
-  "signals_found": 3209,
+  "items_seen": 7269,
+  "items_priced": 7201,
+  "signals_found": 3215,
   "source": "https://auctionhouse.tk.gg/data/"
 }
