@@ -91,6 +91,23 @@ class DepthTests(unittest.TestCase):
         c=candidate();c["supported_target_proxy"]=250
         r=analyze(c,d,T)
         self.assertFalse(r["speculative_scenario"]["book_complete_to_target"])
+    def test_unconfirmed_or_incomplete_book_cannot_rank_as_trade(self):
+        c=dict(candidate(),added24=10)
+        d=book()
+        d["method"]={"v":2,"since":T-7*DAY}
+        for row in d["trades"]: row[3]=0
+        self.assertTrue(all(s["ranking_proxy"]==0 for s in analyze(c,d,T)["scenarios"]))
+        d=book();d["method"]={"v":2,"since":T-7*DAY};d["bookMore"]=1
+        c["supported_target_proxy"]=250
+        self.assertEqual(analyze(c,d,T)["speculative_scenario"]["ranking_proxy"],0)
+    def test_confirmed_daily_activity_and_supply_discount(self):
+        d=book();d["method"]={"v":2,"since":T-7*DAY}
+        def score(added):
+            return max(s["ranking_proxy"] for s in analyze(dict(candidate(),added24=added),d,T)["scenarios"])
+        self.assertGreater(score(10),0)
+        self.assertLess(score(1000),score(10))
+        self.assertEqual(score(None),0)
+
 class RotationTests(unittest.TestCase):
     def test_priority_and_limit(self):
         pool=[{"id":i} for i in range(68)]
