@@ -1,7 +1,9 @@
 {
   "market": "eu-2-110",
-  "snapshot_ms": 1796339919000,
+  "snapshot_ms": 1796343486000,
+  "snapshot_age_minutes": 48.3,
   "status": "ok",
   "issues": [],
-  "detail_errors": []
+  "detail_errors": [],
+  "snapshot_previously_recorded": false
 }

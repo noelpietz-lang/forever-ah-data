@@ -1,0 +1,12 @@
+{
+  "market": "eu-2-110",
+  "snapshot_ms": 1796343486000,
+  "status": "no_prior_snapshot",
+  "evaluated_hypotheses": 0,
+  "target_volume_supported": 0,
+  "confirmed_target_volume_supported": 0,
+  "hypothetical_cost": 0,
+  "hypothetical_unconfirmed_capital": 0,
+  "incomplete_sample_hypotheses": 0,
+  "no_eligible_intervals": 0
+}

@@ -1,0 +1,169 @@
+{
+  "market": "eu-2-110",
+  "snapshot_ms": 1796343486000,
+  "status": "experimental_replay",
+  "items": 10,
+  "scenarios": [
+    {
+      "start_cash": 1000000,
+      "ending_cash": 9189,
+      "unsold_inventory_cost": 990811,
+      "held_deposits": 0,
+      "modeled_entries": 9,
+      "modeled_sales": 0,
+      "expired_positions": 9,
+      "open_positions": 9,
+      "modeled_closed_profit": 0,
+      "modeled_lost_deposits": 0,
+      "actual_profit": null,
+      "assumptions": {
+        "fee_bps": 500,
+        "deposit_per_unit": 0,
+        "queue_units": 1,
+        "entry_discount_bps": 1000,
+        "unit_per_entry": 1
+      }
+    },
+    {
+      "start_cash": 1000000,
+      "ending_cash": 21795,
+      "unsold_inventory_cost": 978205,
+      "held_deposits": 0,
+      "modeled_entries": 9,
+      "modeled_sales": 0,
+      "expired_positions": 9,
+      "open_positions": 9,
+      "modeled_closed_profit": 0,
+      "modeled_lost_deposits": 0,
+      "actual_profit": null,
+      "assumptions": {
+        "fee_bps": 500,
+        "deposit_per_unit": 0,
+        "queue_units": 1,
+        "entry_discount_bps": 2000,
+        "unit_per_entry": 1
+      }
+    },
+    {
+      "start_cash": 1000000,
+      "ending_cash": 8262,
+      "unsold_inventory_cost": 990838,
+      "held_deposits": 100,
+      "modeled_entries": 9,
+      "modeled_sales": 0,
+      "expired_positions": 8,
+      "open_positions": 9,
+      "modeled_closed_profit": 0,
+      "modeled_lost_deposits": 800,
+      "actual_profit": null,
+      "assumptions": {
+        "fee_bps": 500,
+        "deposit_per_unit": 100,
+        "queue_units": 1,
+        "entry_discount_bps": 1000,
+        "unit_per_entry": 1
+      }
+    },
+    {
+      "start_cash": 1000000,
+      "ending_cash": 20868,
+      "unsold_inventory_cost": 978232,
+      "held_deposits": 100,
+      "modeled_entries": 9,
+      "modeled_sales": 0,
+      "expired_positions": 8,
+      "open_positions": 9,
+      "modeled_closed_profit": 0,
+      "modeled_lost_deposits": 800,
+      "actual_profit": null,
+      "assumptions": {
+        "fee_bps": 500,
+        "deposit_per_unit": 100,
+        "queue_units": 1,
+        "entry_discount_bps": 2000,
+        "unit_per_entry": 1
+      }
+    },
+    {
+      "start_cash": 1000000,
+      "ending_cash": 9189,
+      "unsold_inventory_cost": 990811,
+      "held_deposits": 0,
+      "modeled_entries": 9,
+      "modeled_sales": 0,
+      "expired_positions": 9,
+      "open_positions": 9,
+      "modeled_closed_profit": 0,
+      "modeled_lost_deposits": 0,
+      "actual_profit": null,
+      "assumptions": {
+        "fee_bps": 500,
+        "deposit_per_unit": 0,
+        "queue_units": 10,
+        "entry_discount_bps": 1000,
+        "unit_per_entry": 1
+      }
+    },
+    {
+      "start_cash": 1000000,
+      "ending_cash": 21795,
+      "unsold_inventory_cost": 978205,
+      "held_deposits": 0,
+      "modeled_entries": 9,
+      "modeled_sales": 0,
+      "expired_positions": 9,
+      "open_positions": 9,
+      "modeled_closed_profit": 0,
+      "modeled_lost_deposits": 0,
+      "actual_profit": null,
+      "assumptions": {
+        "fee_bps": 500,
+        "deposit_per_unit": 0,
+        "queue_units": 10,
+        "entry_discount_bps": 2000,
+        "unit_per_entry": 1
+      }
+    },
+    {
+      "start_cash": 1000000,
+      "ending_cash": 8262,
+      "unsold_inventory_cost": 990838,
+      "held_deposits": 100,
+      "modeled_entries": 9,
+      "modeled_sales": 0,
+      "expired_positions": 8,
+      "open_positions": 9,
+      "modeled_closed_profit": 0,
+      "modeled_lost_deposits": 800,
+      "actual_profit": null,
+      "assumptions": {
+        "fee_bps": 500,
+        "deposit_per_unit": 100,
+        "queue_units": 10,
+        "entry_discount_bps": 1000,
+        "unit_per_entry": 1
+      }
+    },
+    {
+      "start_cash": 1000000,
+      "ending_cash": 20868,
+      "unsold_inventory_cost": 978232,
+      "held_deposits": 100,
+      "modeled_entries": 9,
+      "modeled_sales": 0,
+      "expired_positions": 8,
+      "open_positions": 9,
+      "modeled_closed_profit": 0,
+      "modeled_lost_deposits": 800,
+      "actual_profit": null,
+      "assumptions": {
+        "fee_bps": 500,
+        "deposit_per_unit": 100,
+        "queue_units": 10,
+        "entry_discount_bps": 2000,
+        "unit_per_entry": 1
+      }
+    }
+  ],
+  "warning": "Ex-post selected items, one-unit modeled entries, incomplete inferred trade sample, queue unknown, assumed deposit; not actual fills, not validated strategy, scenario accounts independent."
+}

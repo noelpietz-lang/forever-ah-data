@@ -1,10 +1,13 @@
 {
   "market": "eu-2-110",
-  "snapshot_ms": 1796339919000,
+  "snapshot_ms": 1796343486000,
   "scenario_count": 29,
-  "history_snapshots": 1,
+  "history_snapshots": 2,
   "publication": "aggregate operational metrics only",
   "tsm": "research calculations implemented; stack sizes and deposit unknown; no importable operations",
-  "paper": "hypothesis helper implemented; persistent item-level experiment disabled pending data rights",
-  "forecast": "not validated; historical operational aggregates only"
+  "paper": "experimental_replay",
+  "forecast": "ok",
+  "strategy": "exploratory_holdout",
+  "forward": "no_prior_snapshot",
+  "validation": "Historical and synthetic evaluation only; independently selected live cohorts still need evidence"
 }
