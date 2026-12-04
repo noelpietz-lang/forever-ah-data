@@ -11,7 +11,9 @@ def positive(v):
     return isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v) and v>0
 def save(name,data):
     p=ROOT/name
-    p.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    tmp=p.with_suffix(p.suffix+".tmp")
+    tmp.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    tmp.replace(p)
 def scan(m):
     h=m["house"]
     if (h["key"],h["region"],h["grp"],h["faction"])!=(KEY,"eu",1,"alliance"):
