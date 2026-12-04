@@ -185,6 +185,35 @@ class ResearchTests(unittest.TestCase):
         rows=scenarios({"results":[analyze(candidate(),book(),T)]})
         self.assertTrue(rows)
         self.assertTrue(all(x["stack_size"] is None and x["state"]=="research_only" for x in rows))
+class CoverageAuditTests(unittest.TestCase):
+    def report(self,stamp,market_key=KEY,queue=3,sure=8):
+        s={"book_complete_to_target":True,"hypothetical_units":5,"cost_copper":100,"net_before_lost_deposits":20,"remaining_units_at_or_below_target_visible":queue,"confirmed_subset_7d":sure}
+        return {"market":market_key,"snapshot_ms":stamp,"results":[{"id":7,"book_snapshot_ms":stamp,"scenarios":[s]}]}
+    def test_duplicates_and_other_markets_do_not_count(self):
+        from research import coverage_audit
+        a=self.report(T-1000);b=self.report(T)
+        r=coverage_audit([a,a,b,self.report(T-500,"other"),self.report(T+1)],T)
+        self.assertEqual(r["distinct_snapshots"],2)
+        self.assertEqual(r["distinct_items_reviewed"],1)
+        self.assertEqual(r["repeated_sample_queue_supported_hypotheses"],1)
+        self.assertIsNone(r["qualified_items"])
+    def test_missing_activity_and_competition_not_supported(self):
+        from research import coverage_audit
+        a=self.report(T-1000,queue=5,sure=8);b=self.report(T)
+        r=coverage_audit([a,b],T)
+        self.assertEqual(r["repeated_positive_predeposit_hypotheses"],1)
+        self.assertEqual(r["repeated_sample_queue_supported_hypotheses"],0)
+        b["results"][0]["scenarios"][0]["confirmed_subset_7d"]=None
+        self.assertEqual(coverage_audit([a,b],T)["repeated_positive_predeposit_hypotheses"],0)
+    def test_wrong_item_snapshot_and_no_complete_book(self):
+        from research import coverage_audit
+        a=self.report(T-1000);b=self.report(T)
+        a["results"][0]["book_snapshot_ms"]=T
+        b["results"][0]["scenarios"][0]["book_complete_to_target"]=False
+        r=coverage_audit([a,b],T)
+        self.assertEqual(r["items_reviewed_multiple_snapshots"],0)
+        self.assertEqual(r["repeated_positive_predeposit_hypotheses"],0)
+
 class RecipeTests(unittest.TestCase):
     def data(self):
         return {"recipes":[{"id":10,"item":2,"qty":2,"r":[[1,2],[1,1]],"prof":"Synthetic"}],"vendor":{"1":80}}
