@@ -167,5 +167,54 @@ class MaterialSignalTests(unittest.TestCase):
         m,d,r=self.fixture()
         m["items"][0]["o"][m["f"].index("added24")]=None
         self.assertIsNone(material_signals(m,d,r)[1]["turnover_to_additions"])
+class HistoryTests(unittest.TestCase):
+    def test_hourly_unknown_future_duplicates(self):
+        from history_engine import hourly_rows,HOUR
+        d={"series":{"t":[T-HOUR,T-HOUR,T,T+HOUR],"ask":[100,100,200,999],"sold":[None,None,0,500],"added":[0,0,3,500]}}
+        rows=hourly_rows(d,T)
+        self.assertEqual(len(rows),2)
+        self.assertIsNone(rows[0]["sold"])
+        self.assertEqual(rows[1]["sold"],0)
+    def test_conflicting_timestamp(self):
+        from history_engine import hourly_rows
+        d={"series":{"t":[T,T],"ask":[100,200],"sold":[0,0],"added":[0,0]}}
+        with self.assertRaises(ValueError):hourly_rows(d,T)
+    def test_daily_missing_not_zero(self):
+        from history_engine import daily_blocks,HOUR,DAY
+        t=T//DAY*DAY
+        rows=[{"t":t+i*HOUR,"sold":2,"added":3} for i in range(24)]
+        self.assertEqual(daily_blocks(rows,t-HOUR)[0]["sold"],48)
+        rows[5]["sold"]=None
+        self.assertEqual(daily_blocks(rows,t-HOUR),[])
+    def test_method_boundary(self):
+        from history_engine import daily_blocks,HOUR,DAY
+        t=T//DAY*DAY
+        rows=[{"t":t+i*HOUR,"sold":2,"added":3} for i in range(24)]
+        self.assertEqual(daily_blocks(rows,t),[])
+    def test_forecast_forward_only(self):
+        from history_engine import forecast_test
+        rows=[{"day":i,"sold":x} for i,x in enumerate([10,20,30,40,50])]
+        r=forecast_test(rows,"sold")
+        self.assertEqual(r["evaluated_days"],2)
+        self.assertEqual(r["baseline_absolute_error"],20)
+        self.assertEqual(r["mean3_absolute_error"],40)
+    def test_forecast_gap_not_filled(self):
+        from history_engine import forecast_test
+        rows=[{"day":i,"sold":10} for i in [0,1,3,4,5]]
+        self.assertEqual(forecast_test(rows,"sold")["evaluated_days"],0)
+    def test_quote_replay_no_lookahead_no_realized_profit(self):
+        from history_engine import quote_replay,HOUR
+        rows=[{"t":T+i*HOUR,"ask":100} for i in range(12)]
+        rows.append({"t":T+12*HOUR,"ask":50})
+        before=quote_replay(rows)
+        self.assertEqual(before["hypothetical_quote_entries"],1)
+        self.assertEqual(before["later_quote_crossings_not_sales"],0)
+        after=quote_replay(rows+[{"t":T+13*HOUR,"ask":100}])
+        self.assertEqual(after["later_quote_crossings_not_sales"],1)
+        self.assertIsNone(after["realized_profit"])
+    def test_quote_replay_budget(self):
+        from history_engine import quote_replay,HOUR
+        rows=[{"t":T+i*HOUR,"ask":100} for i in range(12)]+[{"t":T+12*HOUR,"ask":50}]
+        self.assertEqual(quote_replay(rows,budget=49)["hypothetical_quote_entries"],0)
 if __name__=="__main__":
     unittest.main()
