@@ -1,0 +1,98 @@
+"""Offline evaluation of provider history. Do not persist raw item series publicly."""
+import math, statistics
+HOUR=3600000
+DAY=24*HOUR
+
+def nonnegative(x):
+    return type(x) in (int,float) and math.isfinite(x) and x>=0
+def positive(x):
+    return nonnegative(x) and x>0
+
+def hourly_rows(detail,snapshot):
+    series=detail.get("series") or {}
+    times=series.get("t",[])
+    if not isinstance(times,list): return []
+    fields=("ask","listed","sold","added","sure")
+    columns={k:series.get(k) for k in fields}
+    if any(not isinstance(columns[k],list) or len(columns[k])!=len(times) for k in ("ask","sold","added")):
+        return []
+    result={}
+    for i,t in enumerate(times):
+        if type(t)!=int or not 0<t<=snapshot: continue
+        row={"t":t}
+        for k,v in columns.items():
+            n=v[i] if isinstance(v,list) and len(v)==len(times) else None
+            row[k]=n if nonnegative(n) else None
+        if t in result and row!=result[t]: raise ValueError("conflicting historical timestamp")
+        result[t]=row
+    return [result[t] for t in sorted(result)]
+
+def daily_blocks(rows,since):
+    """Fixed UTC days with full 24-hour flow coverage; missing != zero."""
+    buckets={}
+    for r in rows:
+        t=r["t"]
+        if t-HOUR<since: continue
+        buckets.setdefault(t//DAY,[]).append(r)
+    out=[]
+    for day,rs in sorted(buckets.items()):
+        hours={r["t"]//HOUR for r in rs}
+        if len(rs)!=24 or len(hours)!=24: continue
+        if any(r["sold"] is None or r["added"] is None for r in rs): continue
+        out.append({"day":day,"sold":sum(r["sold"] for r in rs),"added":sum(r["added"] for r in rs)})
+    return out
+
+def forecast_test(blocks,field):
+    """Fixed baseline vs trailing three days, strictly forward evaluation."""
+    by_day={r["day"]:r[field] for r in blocks}
+    naive=[]; smooth=[]
+    for day,actual in sorted(by_day.items()):
+        if not all(day-k in by_day for k in (1,2,3)): continue
+        naive.append(abs(actual-by_day[day-1]))
+        smooth.append(abs(actual-statistics.mean(by_day[day-k] for k in (1,2,3))))
+    return {"evaluated_days":len(naive),"baseline_absolute_error":sum(naive),"mean3_absolute_error":sum(smooth)}
+
+def evaluate_history(detail,snapshot):
+    rows=hourly_rows(detail,snapshot)
+    method=detail.get("method") or {}
+    since=method.get("since")
+    if method.get("v")!=2 or type(since)!=int or since<=0:
+        return {"hours":len(rows),"daily_days":0,"sold":{"evaluated_days":0},"added":{"evaluated_days":0}}
+    blocks=daily_blocks(rows,since)
+    return {"hours":len(rows),"daily_days":len(blocks),"sold":forecast_test(blocks,"sold"),"added":forecast_test(blocks,"added")}
+
+def quote_replay(rows,fee_bps=500,deposit=0,budget=1000000):
+    """One-unit counterfactual, not a fill simulator. Compare later asks only.
+    Fixed rules use prior 24 observations. No future-derived entry selection.
+    Cash is tied while open; a later ask crossing target is NOT a sale.
+    """
+    prior=[]; position=None; probes=0; crossings=0; expired=0
+    for r in sorted(rows,key=lambda x:x["t"]):
+        t=r["t"]; ask=r.get("ask")
+        if position:
+            if t>position["expires"]:
+                expired+=1; position=None
+            elif t>position["t"] and positive(ask) and ask>=position["target"]:
+                crossings+=1; position=None
+        if position is None and positive(ask):
+            window=[p for ts,p in prior if t-DAY<=ts<t]
+            if len(window)>=12:
+                target=math.floor(statistics.median(window))
+                net=target*(10000-fee_bps)//10000
+                if ask+deposit<=budget and net>ask+deposit:
+                    position={"t":t,"expires":t+DAY,"target":target}
+                    probes+=1
+        if positive(ask): prior.append((t,ask))
+        prior=[(ts,p) for ts,p in prior if ts>=t-DAY]
+    return {"hypothetical_quote_entries":probes,"later_quote_crossings_not_sales":crossings,"expired_probes":expired,"open_probes":int(position is not None),"realized_profit":None}
+
+def aggregate(reports):
+    out={"items_with_hourly_history":0,"items_with_complete_daily_flow":0,"demand_evaluated_item_days":0,"supply_evaluated_item_days":0,"quote_probes":0,"quote_crossings_not_sales":0}
+    for r in reports:
+        out["items_with_hourly_history"]+=bool(r.get("hours"))
+        out["items_with_complete_daily_flow"]+=bool(r.get("daily_days"))
+        out["demand_evaluated_item_days"]+=r.get("sold",{}).get("evaluated_days",0)
+        out["supply_evaluated_item_days"]+=r.get("added",{}).get("evaluated_days",0)
+        out["quote_probes"]+=r.get("replay",{}).get("hypothetical_quote_entries",0)
+        out["quote_crossings_not_sales"]+=r.get("replay",{}).get("later_quote_crossings_not_sales",0)
+    return out
