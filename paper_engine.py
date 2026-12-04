@@ -3,7 +3,7 @@ from collections import defaultdict
 import math, statistics
 from history_engine import HOUR, DAY, positive
 
-def replay_portfolio(inputs,budget=1000000,fee_bps=500,deposit=0,queue_units=1,discount_bps=2000):
+def replay_portfolio(inputs,budget=1000000,fee_bps=500,deposit=0,queue_units=1,discount_bps=2000,start_at=None):
     """inputs: item id -> hourly rows and provider-confirmed trade rows.
     One unit per position; no purchases based on future observations.
     A confirmed market trade may support a hypothetical fill, never prove ours.
@@ -51,7 +51,7 @@ def replay_portfolio(inputs,budget=1000000,fee_bps=500,deposit=0,queue_units=1,d
             ask=r.get("ask")
             window=[(ts,p) for ts,p in hist[iid] if t-DAY<=ts<t]
             hist[iid]=window
-            if iid not in positions and positive(ask) and type(ask)==int and len(window)>=12:
+            if (start_at is None or t>=start_at) and iid not in positions and positive(ask) and type(ask)==int and len(window)>=12:
                 target=math.floor(statistics.median(p for _,p in window))
                 if (ask*10000<=target*(10000-discount_bps) and target*(10000-fee_bps)//10000>ask+deposit and cash>=ask+deposit):
                     cash-=ask+deposit
