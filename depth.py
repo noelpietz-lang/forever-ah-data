@@ -18,6 +18,26 @@ def execution_priority(net,units,competing,sure24,added24,complete):
     pressure=sure24/max(1,sure24+added24)
     return round(net*capacity*pressure/(1+units/100))
 
+def seven_day_reference(detail,snapshot):
+    """Past hourly cheapest asks, not transaction prices; missing hours stay missing."""
+    series=detail.get("series") or {}
+    if not isinstance(series,dict): return None
+    times,asks=series.get("t"),series.get("ask")
+    if not isinstance(times,list) or not isinstance(asks,list) or len(times)!=len(asks):
+        return None
+    hours={}
+    for t,p in zip(times,asks):
+        if type(t)!=int or not snapshot-7*DAY<=t<snapshot or not positive(p):
+            continue
+        slot=t//3600000
+        # A conflicting duplicate hour cannot improve the historical reference.
+        if slot in hours and hours[slot]!=p:
+            return None
+        hours[slot]=p
+    # Require at least half the possible hours and observations spanning six days.
+    if len(hours)<84 or max(hours)-min(hours)<144: return None
+    return math.floor(statistics.median(hours.values()))
+
 def analyze(c,d,snapshot):
     h=d["house"]
     if (h["key"],h["region"],h["grp"],h["faction"])!=(KEY,"eu",1,"alliance") or d["item"]["id"]!=c["id"]:
@@ -36,7 +56,12 @@ def analyze(c,d,snapshot):
     method=d.get("method") or {}
     since=method.get("since")
     confirmed=[r for r in trades if method.get("v")==2 and type(since)==int and r[0]>=since and positive(r[3]) and r[3]<=r[2]]
+    reference=seven_day_reference(d,t)
     targets=set()
+    if reference is not None:
+        targets.add(reference)
+        if len(book)>1:
+            targets.add(min(reference,book[1][0]-1))
     for p in (c.get("supported_target_proxy"),c.get("mean_inferred_sale"),c.get("median_hourly_ask")):
         if positive(p): targets.add(math.floor(p))
     for p,_,_ in book[1:12]:
@@ -70,7 +95,11 @@ def analyze(c,d,snapshot):
             competing=total_visible-units
             net=math.floor(units*target*(1-FEE))-cost
             stress=math.floor(units*target*.8*(1-FEE))-cost
-            alternatives.append({"target_copper":target,"hypothetical_units":units,"cost_copper":cost,"net_before_lost_deposits":net,"stress_20pct_price_drop":stress,"zero_sales_cash_tied":cost,"break_even_unit_copper":math.ceil(cost/units/(1-FEE)),"remaining_units_at_or_below_target_visible":competing,"book_complete_to_target":complete_to_target,"observed_trade_units_at_or_above_target_24h":sold24,"observed_trade_units_at_or_above_target_7d":sold7,"confirmed_subset_7d":sure7,"ranking_proxy":execution_priority(net,units,competing,sure24,c.get("added24"),complete_to_target)})
+            strategy=('full_market_reset' if d.get('bookMore')==0 and units==sum(r[1] for r in book) else 'price_level_reset' if complete_to_target and competing==0 else 'partial_bargain')
+            priority=execution_priority(net,units,competing,sure24,c.get("added24"),complete_to_target)
+            # Never prioritize a raised quote above a supported seven-day reference.
+            if reference is not None and target>reference: priority=0
+            alternatives.append({"strategy":strategy,"seven_day_reference_available":reference is not None,"within_seven_day_reference":target<=reference if reference is not None else None,"target_copper":target,"hypothetical_units":units,"cost_copper":cost,"net_before_lost_deposits":net,"stress_20pct_price_drop":stress,"zero_sales_cash_tied":cost,"break_even_unit_copper":math.ceil(cost/units/(1-FEE)),"remaining_units_at_or_below_target_visible":competing,"book_complete_to_target":complete_to_target,"observed_trade_units_at_or_above_target_24h":sold24,"observed_trade_units_at_or_above_target_7d":sold7,"confirmed_subset_7d":sure7,"ranking_proxy":priority})
         # One ranked scenario per target, so different sizes do not crowd out
         # other price hypotheses. Retain the max-profit alternative separately.
         scenarios.append(max(alternatives,key=lambda r:(r["ranking_proxy"],r["net_before_lost_deposits"])))
