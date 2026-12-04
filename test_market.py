@@ -454,6 +454,24 @@ class ForwardTests(unittest.TestCase):
         r=assess(p,c,d)
         self.assertEqual(r["incomplete_sample_hypotheses"],1)
         self.assertEqual(r["evaluated_hypotheses"],0)
+    def test_forward_queue_requires_competing_volume_and_purchase(self):
+        from forward_engine import assess
+        p,c,d=self.fixture()
+        s=p["results"][0]["scenarios"][0]
+        s["remaining_units_at_or_below_target_visible"]=1
+        r=assess(p,c,d)
+        self.assertEqual(r["confirmed_target_volume_supported"],1)
+        self.assertEqual(r["queue_evaluable_hypotheses"],1)
+        self.assertEqual(r["confirmed_queue_volume_supported"],0)
+        s["remaining_units_at_or_below_target_visible"]=0
+        self.assertEqual(assess(p,c,d)["confirmed_queue_volume_supported"],1)
+    def test_forward_missing_queue_not_treated_as_zero(self):
+        from forward_engine import assess
+        p,c,d=self.fixture()
+        r=assess(p,c,d)
+        self.assertEqual(r["queue_unknown_hypotheses"],1)
+        self.assertEqual(r["queue_evaluable_hypotheses"],0)
+        self.assertEqual(r["confirmed_queue_volume_supported"],0)
 class ForecastAndCacheTests(unittest.TestCase):
     def test_forecast_does_not_read_current_day(self):
         from history_engine import next_day_forecast,DAY
