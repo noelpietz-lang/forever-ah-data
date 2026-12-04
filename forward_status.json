@@ -1,6 +1,6 @@
 {
   "market": "eu-2-110",
-  "snapshot_ms": 1796415572000,
+  "snapshot_ms": 1796419171000,
   "status": "exploratory_forward_observation",
   "evaluated_hypotheses": 0,
   "target_volume_supported": 0,
@@ -13,9 +13,9 @@
   "queue_unknown_hypotheses": 0,
   "inferred_queue_volume_supported": 0,
   "confirmed_queue_volume_supported": 0,
-  "prior_snapshot_ms": 1796404707000,
-  "current_snapshot_ms": 1796415572000,
-  "prior_report_generated_ms": 1796406577411,
+  "prior_snapshot_ms": 1796408320000,
+  "current_snapshot_ms": 1796419171000,
+  "prior_report_generated_ms": 1796410218793,
   "warning": "Earlier hypotheses only; entry, queue and individual sale unverified. Queue support is a necessary volume comparison against prior visible stock, not FIFO, new supply or a fill prediction. Independent virtual budget for this cohort, no actual realized profit.",
   "prior_candidates": 0,
   "overlap_items": 0
