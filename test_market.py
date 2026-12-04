@@ -295,5 +295,28 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(outputs["history_status.json"]["items_with_daily_price_history"],1)
             self.assertEqual(len(outputs["paper_status.json"]["scenarios"]),8)
             self.assertNotIn("series",json.dumps(outputs["history_status.json"]))
+class StrategyTests(unittest.TestCase):
+    def series(self):
+        from history_engine import HOUR
+        return [{"t":T-i*HOUR,"ask":100} for i in range(168,-1,-1)]
+    def test_strategy_coverage(self):
+        from strategy_engine import compare
+        self.assertEqual(compare({1:{"rows":self.series(),"trades":[]}},T)["eligible_items"],1)
+        self.assertEqual(compare({1:{"rows":self.series(),"trades":[],"trades_truncated":True}},T)["eligible_items"],0)
+    def test_strategy_holdout_does_not_change_training_choice(self):
+        from strategy_engine import compare
+        from history_engine import DAY,HOUR
+        rows=self.series()
+        base=compare({1:{"rows":rows,"trades":[]}},T)
+        changed=[dict(r,ask=50) if r["t"]>T-2*DAY else r for r in rows]
+        later=compare({1:{"rows":changed,"trades":[[T-HOUR,100,100,100]]}},T)
+        self.assertEqual([x["selected_discount_bps"] for x in base["comparisons"]],[x["selected_discount_bps"] for x in later["comparisons"]])
+        self.assertEqual([x["train"] for x in base["comparisons"]],[x["train"] for x in later["comparisons"]])
+    def test_warmup_no_entries(self):
+        from paper_engine import replay_portfolio
+        from history_engine import HOUR
+        rows=[{"t":T+i*HOUR,"ask":100} for i in range(12)]+[{"t":T+12*HOUR,"ask":50}]
+        r=replay_portfolio({1:{"rows":rows,"trades":[]}},start_at=T+13*HOUR)
+        self.assertEqual(r["modeled_entries"],0)
 if __name__=="__main__":
     unittest.main()
