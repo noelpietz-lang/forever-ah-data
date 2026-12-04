@@ -5,7 +5,7 @@ import datetime
 from history_engine import HOUR, positive, hourly_rows
 
 def assess(previous,current,details,budget=1000000):
-    out={"status":"no_prior_snapshot","evaluated_hypotheses":0,"target_volume_supported":0,"confirmed_target_volume_supported":0,"hypothetical_cost":0,"hypothetical_unconfirmed_capital":0,"incomplete_sample_hypotheses":0,"no_eligible_intervals":0}
+    out={"status":"no_prior_snapshot","evaluated_hypotheses":0,"target_volume_supported":0,"confirmed_target_volume_supported":0,"hypothetical_cost":0,"hypothetical_unconfirmed_capital":0,"incomplete_sample_hypotheses":0,"no_eligible_intervals":0,"queue_evaluable_hypotheses":0,"queue_unknown_hypotheses":0,"inferred_queue_volume_supported":0,"confirmed_queue_volume_supported":0}
     if not previous or previous.get("market")!=current.get("market"): return out
     old=previous.get("snapshot_ms");now=current.get("snapshot_ms")
     if type(old)!=int or type(now)!=int or old>=now:
@@ -17,7 +17,7 @@ def assess(previous,current,details,budget=1000000):
     except (ValueError,TypeError,KeyError):return out
     if not old<=published<now:
         out["status"]="no_post_publication_market_observations";return out
-    out.update({"status":"exploratory_forward_observation","prior_snapshot_ms":old,"current_snapshot_ms":now,"prior_report_generated_ms":published,"warning":"Earlier hypotheses only; entry, queue and individual sale unverified. Independent virtual budget for this cohort, no actual realized profit."})
+    out.update({"status":"exploratory_forward_observation","prior_snapshot_ms":old,"current_snapshot_ms":now,"prior_report_generated_ms":published,"warning":"Earlier hypotheses only; entry, queue and individual sale unverified. Queue support is a necessary volume comparison against prior visible stock, not FIFO, new supply or a fill prediction. Independent virtual budget for this cohort, no actual realized profit."})
     candidates=[]
     for item in previous.get("results",[]):
         scenarios=item.get("scenarios",[])
@@ -60,6 +60,13 @@ def assess(previous,current,details,budget=1000000):
         out["hypothetical_unconfirmed_capital"]+=cost
         out["target_volume_supported"]+=inferred>=units
         out["confirmed_target_volume_supported"]+=confirmed>=units
+        queue=s.get("remaining_units_at_or_below_target_visible")
+        if type(queue)!=int or queue<0:
+            out["queue_unknown_hypotheses"]+=1
+        else:
+            out["queue_evaluable_hypotheses"]+=1
+            out["inferred_queue_volume_supported"]+=inferred>=units+queue
+            out["confirmed_queue_volume_supported"]+=confirmed>=units+queue
     return out
 
 def prior_report(root,snapshot):
