@@ -5,7 +5,7 @@ import datetime
 from history_engine import HOUR, positive, hourly_rows
 
 def assess(previous,current,details,budget=1000000):
-    out={"status":"no_prior_snapshot","evaluated_hypotheses":0,"target_volume_supported":0,"confirmed_target_volume_supported":0,"hypothetical_cost":0,"hypothetical_unconfirmed_capital":0}
+    out={"status":"no_prior_snapshot","evaluated_hypotheses":0,"target_volume_supported":0,"confirmed_target_volume_supported":0,"hypothetical_cost":0,"hypothetical_unconfirmed_capital":0,"incomplete_sample_hypotheses":0,"no_eligible_intervals":0}
     if not previous or previous.get("market")!=current.get("market"): return out
     old=previous.get("snapshot_ms");now=current.get("snapshot_ms")
     if type(old)!=int or type(now)!=int or old>=now:
@@ -36,13 +36,20 @@ def assess(previous,current,details,budget=1000000):
         except (ValueError,TypeError,KeyError):continue
         # A trade attributed to a snapshot may have happened during the
         # preceding interval. Only include intervals wholly after report creation.
-        allowed={b["t"] for a,b in zip(rows,rows[1:]) if a["t"]>=published and 0<b["t"]-a["t"]<=2.5*HOUR}
-        if not allowed: continue
+        allowed={b["t"] for a,b in zip(rows,rows[1:]) if a["t"]>=published and b.get("sold") is not None and 0<b["t"]-a["t"]<=2.5*HOUR}
+        if not allowed:
+            out["no_eligible_intervals"]+=1
+            continue
+        sample=d.get("trades",[])
+        timestamps=[r[0] for r in sample if len(r)==4 and type(r[0])==int]
+        if len(sample)>=200 and (not timestamps or min(timestamps)>min(allowed)):
+            out["incomplete_sample_hypotheses"]+=1
+            continue
         method=d.get("method") or {}
         since=method.get("since")
         trades=[]
         seen=set()
-        for r in d.get("trades",[]):
+        for r in sample:
             if len(r)!=4 or r[0] not in allowed or not positive(r[1]) or not positive(r[2]) or r[1]<target:continue
             k=tuple(r)
             if k not in seen:seen.add(k);trades.append(r)
