@@ -145,5 +145,27 @@ class RecipeTests(unittest.TestCase):
                 self.assertEqual(load_recipes(),self.data())
                 self.assertEqual(load_recipes(),self.data())
                 self.assertEqual(fetch.call_count,1)
+class MaterialSignalTests(unittest.TestCase):
+    def fixture(self):
+        m=market()
+        data={"vendor":{},"recipes":[{"id":11,"item":2,"qty":2,"r":[[1,3]]},{"id":12,"item":2,"qty":1,"r":[[1,2]]}]}
+        rows=[{"recipe_id":11,"theoretical_margin_before_deposits":10},{"recipe_id":12,"theoretical_margin_before_deposits":10}]
+        return m,data,rows
+    def test_alternatives_not_added(self):
+        from recipe_engine import material_signals
+        m,d,r=self.fixture()
+        x=material_signals(m,d,r)[1]
+        self.assertEqual(x["output_turnover_exposure"],100)
+        self.assertEqual(x["active_products"],1)
+    def test_unprofitable_not_counted(self):
+        from recipe_engine import material_signals
+        m,d,r=self.fixture()
+        for row in r: row["theoretical_margin_before_deposits"]=0
+        self.assertEqual(material_signals(m,d,r),{})
+    def test_missing_additions_unknown(self):
+        from recipe_engine import material_signals
+        m,d,r=self.fixture()
+        m["items"][0]["o"][m["f"].index("added24")]=None
+        self.assertIsNone(material_signals(m,d,r)[1]["turnover_to_additions"])
 if __name__=="__main__":
     unittest.main()
