@@ -649,5 +649,59 @@ class ScheduledCooldownTests(unittest.TestCase):
     def test_failed_reservation_margin_preserved(self):
         self.assertEqual(self.preflight(16100,"schedule",failed=True),102)
 
+class ResetAndSnipingTests(unittest.TestCase):
+    def with_history(self, d, price=180):
+        hour=3600000
+        d["series"]={"t":[T-i*hour for i in range(168,0,-1)],"ask":[price]*168}
+        d["method"]={"v":2,"since":T-7*DAY}
+        return d
+    def test_seven_day_reference_excludes_current_future_and_deduplicates(self):
+        from depth import seven_day_reference
+        d=self.with_history(book())
+        d["series"]["t"] += [T,T+3600000,T-3600000]
+        d["series"]["ask"] += [999999,999999,180]
+        self.assertEqual(seven_day_reference(d,T),180)
+        d["series"]["ask"][-1]=1
+        self.assertIsNone(seven_day_reference(d,T))
+    def test_sparse_or_missing_history_is_not_a_seven_day_median(self):
+        from depth import seven_day_reference
+        d=self.with_history(book())
+        d["series"]["t"]=d["series"]["t"][-24:]
+        d["series"]["ask"]=d["series"]["ask"][-24:]
+        self.assertIsNone(seven_day_reference(d,T))
+        self.assertIsNone(seven_day_reference(book(),T))
+    def test_full_reset_requires_complete_book_and_activity(self):
+        d=self.with_history(book())
+        d["book"]=[[100,10,2]]
+        d["trades"]=[[T-1000,180,30,30]]
+        r=analyze(dict(candidate(),added24=10),d,T)
+        s=r["scenarios"][0]
+        self.assertEqual(s["strategy"],"full_market_reset")
+        self.assertEqual(s["target_copper"],180)
+        self.assertGreater(s["ranking_proxy"],0)
+        d["bookMore"]=1
+        self.assertEqual(analyze(dict(candidate(),added24=10),d,T)["scenarios"][0]["ranking_proxy"],0)
+        d["bookMore"]=0
+        d["trades"]=[]
+        self.assertEqual(analyze(dict(candidate(),added24=10),d,T)["scenarios"][0]["ranking_proxy"],0)
+    def test_snipe_below_next_ask_and_seven_day_reference(self):
+        d=self.with_history(book())
+        d["book"]=[[100,1,1],[200,50,5]]
+        d["trades"]=[[T-1000,200,30,30]]
+        r=analyze(dict(candidate(),supported_target_proxy=250,added24=10),d,T)
+        s=r["scenarios"][0]
+        self.assertEqual(s["target_copper"],180)
+        self.assertEqual(s["hypothetical_units"],1)
+        self.assertEqual(s["strategy"],"price_level_reset")
+        self.assertTrue(s["within_seven_day_reference"])
+        self.assertGreater(s["ranking_proxy"],0)
+        self.assertEqual(r["speculative_scenario"]["ranking_proxy"],0)
+    def test_refill_reduces_reset_priority(self):
+        d=self.with_history(book())
+        d["book"]=[[100,10,1]]
+        d["trades"]=[[T-1000,180,30,30]]
+        def score(added): return analyze(dict(candidate(),added24=added),d,T)["scenarios"][0]["ranking_proxy"]
+        self.assertGreater(score(10),score(1000))
+
 if __name__=="__main__":
     unittest.main()
