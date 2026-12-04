@@ -72,13 +72,15 @@ def main():
     from history_engine import hourly_rows, evaluate_history, quote_replay, aggregate
     from paper_engine import replay_portfolio
     from strategy_engine import compare
-    results=[]; errors=[]; histories=[]; history_errors=0; replay_inputs={}
+    from forward_engine import assess, prior_report
+    results=[]; errors=[]; histories=[]; history_errors=0; replay_inputs={}; forward_details={}
     for c in selected:
         try:
             d=get("/api/m/"+KEY+"/item/"+str(c["id"])+"?hours=168&v="+str(overview["snapshot_ms"]))
             # Provider includes siblings; never use, compare, or persist them.
             d.pop("siblings",None)
             results.append(analyze(c,d,overview["snapshot_ms"]))
+            forward_details[c["id"]]=d
             try:
                 h=evaluate_history(d,overview["snapshot_ms"])
                 hourly=hourly_rows(d,overview["snapshot_ms"])
@@ -95,6 +97,7 @@ def main():
             errors.append({"id":c["id"],"error":str(e)[:250]})
         time.sleep(2)
     paper=[replay_portfolio(replay_inputs,queue_units=q,deposit=deposit,discount_bps=discount) for q in (1,10) for deposit in (0,100) for discount in (1000,2000)]
+    save("forward_status.json",{"market":KEY,"snapshot_ms":overview["snapshot_ms"],**assess(prior_report(ROOT,overview["snapshot_ms"]),overview,forward_details)})
     save("strategy_status.json",{"market":KEY,"snapshot_ms":overview["snapshot_ms"],**compare(replay_inputs,overview["snapshot_ms"])})
     save("paper_status.json",{"market":KEY,"snapshot_ms":overview["snapshot_ms"],"status":"experimental_replay","items":len(replay_inputs),"scenarios":paper,"warning":"Ex-post selected items, one-unit modeled entries, incomplete inferred trade sample, queue unknown, assumed deposit; not actual fills, not validated strategy, scenario accounts independent."})
     save("history_status.json",{"market":KEY,"snapshot_ms":overview["snapshot_ms"],"status":"partial" if history_errors or errors else "ok","history_errors":history_errors,**aggregate(histories),"warning":"Historical observations only; quote crossings are not fills. No raw history stored; forecast accuracy not yet validated across independently selected markets."})
