@@ -50,6 +50,26 @@ def scan(m):
         capacity=max(0,min(math.floor(1000000/a),vol if positive(vol) else 1,o.get("listed") or 1))
         candidates.append({"id":item["id"],"name":item.get("name"),"class":item.get("cls"),"ask":a,"ask2":next_price,"listed":o.get("listed"),"depth5":o.get("depth5"),"vol24":vol,"sure24":o.get("sure24"),"added24":o.get("added24"),"flowHours":o.get("flowHours"),"mean_inferred_sale":realized,"median_hourly_ask":hist,"estimated_only":bool(item.get("nc")),"signals":signals,"supported_target_proxy":supported,"supported_margin_proxy":round(supported_margin),"flow_weight":flow_weight,"ranking_proxy":round(rank_unit*capacity),"unit_margin_proxy":round(unit),"source":BASE+"/m/"+KEY+"/"+str(item["id"])})
     return priced,candidates
+def bargain_priority(c):
+    """Research priority, not an expected profit or an executable order.
+
+    depth5 bounds cheap units; use its worst price, not the minimum quote.
+    Confirmed daily activity limits capacity; new supply discounts the score.
+    Missing observations and non-commodities belong to exploration only.
+    """
+    a,target,depth,sure,added,listed=(c.get(k) for k in
+        ("ask","supported_target_proxy","depth5","sure24","added24","listed"))
+    if c.get("estimated_only") or not all(positive(v) for v in (a,target,depth,sure,listed)):
+        return 0
+    if not isinstance(added,(int,float)) or isinstance(added,bool) or not math.isfinite(added) or added<0:
+        return 0
+    cap=math.floor(a*1.05)
+    margin=math.floor(target*.95)-cap
+    if margin<=0: return 0
+    units=min(math.floor(1000000/cap),depth,sure,listed)
+    # Continuous workload penalty: 100 units is a reference, not a limit.
+    return round(units*margin*sure/max(1,sure+added)/(1+units/100))
+
 def main():
     import os
     m=json.loads(pathlib.Path(os.environ["AH_INPUT"]).read_text()) if os.environ.get("AH_INPUT") else get("/api/m/"+KEY)
@@ -57,11 +77,11 @@ def main():
     now=datetime.datetime.now(datetime.timezone.utc).isoformat()
     # Compact derived research, not a public mirror of provider raw data.
     affordable=[x for x in candidates if x["ask"]<=1000000]
-    by_scale=sorted(affordable,key=lambda x:x["ranking_proxy"],reverse=True)
+    by_scale=sorted(affordable,key=lambda x:(bargain_priority(x),x["ranking_proxy"]),reverse=True)
     by_unit=sorted(affordable,key=lambda x:x["supported_margin_proxy"]*x["flow_weight"],reverse=True)
     exploratory=sorted(affordable,key=lambda x:x["unit_margin_proxy"],reverse=True)
     selected={x["id"]:x for x in by_scale[:40]+by_unit[:20]+exploratory[:10] if x["ask"]<=1000000}
-    report={"schema":2,"market":KEY,"source":BASE+"/data/","snapshot_ms":m["t"],"generated_at":now,"items_seen":len(m["items"]),"items_priced":priced,"signals_found":len(candidates),"published_candidates":len(selected),"candidate_limit_reason":"compact output; full overview screened; ranked by supported margin, flow and separate exploratory signals","fee_assumption":0.05,"budget_proxy_copper":1000000,"warning":"Discovery only. No stack size, order book, target-price demand, or deposits verified. No executable buy recommendations. Sales inferred.","candidates":list(selected.values())}
+    report={"schema":2,"market":KEY,"source":BASE+"/data/","snapshot_ms":m["t"],"generated_at":now,"items_seen":len(m["items"]),"items_priced":priced,"signals_found":len(candidates),"published_candidates":len(selected),"candidate_limit_reason":"compact output; full overview screened; ranked by cheap depth, confirmed activity, supply pressure and workload proxy; separate exploratory signals","fee_assumption":0.05,"budget_proxy_copper":1000000,"warning":"Discovery only. No stack size, order book, target-price demand, or deposits verified. No executable buy recommendations. Sales inferred.","candidates":list(selected.values())}
     save("opportunities.json",report)
     try:
         from recipe_engine import evaluate, load_recipes_with_metadata, material_signals
