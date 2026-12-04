@@ -3,7 +3,7 @@ import datetime, json, pathlib, time
 from scan import KEY
 
 INTERVAL=3600
-FAILED_ATTEMPT_MARGIN=60
+FAILED_ATTEMPT_MARGIN=600
 
 def stamp(value):
     if not isinstance(value,str): raise ValueError("Missing UTC timestamp")
