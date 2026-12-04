@@ -272,5 +272,28 @@ class PaperTests(unittest.TestCase):
         t=T//DAY*DAY
         d={"daily":{"f":["d","close","hours"],"rows":[[t-DAY,100,24],[t-DAY,100,24],[t,200,2]]}}
         self.assertEqual(daily_prices(d,T),[{"t":t-DAY,"close":100,"hours":24}])
+class PipelineTests(unittest.TestCase):
+    def test_depth_pipeline_reuses_single_response(self):
+        import json,tempfile,pathlib
+        from unittest.mock import patch
+        from history_engine import HOUR,DAY
+        import depth
+        c=candidate()
+        d=book()
+        d["series"]={"t":[T-HOUR,T],"ask":[100,100],"sold":[0,1],"added":[0,2],"sure":[0,1]}
+        d["method"]={"v":2,"since":T-10*DAY}
+        d["daily"]={"f":["d","close","hours"],"rows":[[T//DAY*DAY-DAY,100,24]]}
+        with tempfile.TemporaryDirectory() as tmp:
+            root=pathlib.Path(tmp)
+            (root/"opportunities.json").write_text(json.dumps({"market":KEY,"snapshot_ms":T,"candidates":[c]}))
+            outputs={}
+            with patch("scan.ROOT",root),patch("depth.get",return_value=d) as fetch,patch("depth.time.sleep"),patch("depth.save",side_effect=lambda n,v:outputs.update({n:v})):
+                depth.main()
+            self.assertEqual(fetch.call_count,1)
+            self.assertEqual(outputs["depth_report.json"]["succeeded"],1)
+            self.assertEqual(outputs["history_status.json"]["items_with_hourly_history"],1)
+            self.assertEqual(outputs["history_status.json"]["items_with_daily_price_history"],1)
+            self.assertEqual(len(outputs["paper_status.json"]["scenarios"]),8)
+            self.assertNotIn("series",json.dumps(outputs["history_status.json"]))
 if __name__=="__main__":
     unittest.main()
