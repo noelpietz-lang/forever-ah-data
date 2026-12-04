@@ -18,14 +18,14 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-        if: github.event_name != 'schedule'
         with:
           ref: main
       - name: Defer requested scan until cooldown ends
-        if: github.event_name != 'schedule'
+        env:
+          SCAN_EVENT: ${{ github.event_name }}
         run: |
           python3 - <<'PY'
-          import json, time, math
+          import json, time, math, os
           from pathlib import Path
           from scan_guard import decision
           def read(name):
@@ -34,10 +34,13 @@ jobs:
           now=time.time()
           allowed,until=decision(now,read('market_status.json'),read('scan_attempt.json'))
           delay=max(0,math.ceil(until-now)+2) if not allowed else 0
-          if 0<delay<=1200:
+          # A scheduled runner arriving shortly before eligibility should not
+          # lose the entire scan window. Manual wakeups keep their existing bound.
+          max_delay=600 if os.environ.get('SCAN_EVENT')=='schedule' else 1200
+          if 0<delay<=max_delay:
               print(f'Defer requested scan for {delay}s; no provider requests during cooldown.',flush=True)
               time.sleep(delay)
-          elif delay>1200:
+          elif delay>max_delay:
               print('Cooldown exceeds bounded wait; scan guard will skip if still active.',flush=True)
           PY
   scan:
