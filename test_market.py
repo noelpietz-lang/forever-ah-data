@@ -453,5 +453,42 @@ class ScanGuardTests(unittest.TestCase):
         status,attempt,_=self.fixtures()
         attempt["market"]="other"
         with self.assertRaises(ValueError):decision(20000,status,attempt)
+class WatchdogTests(unittest.TestCase):
+    def fixtures(self):
+        import datetime
+        from watchdog import REQUIRED,RESEARCH
+        ts=lambda n:datetime.datetime.fromtimestamp(n,datetime.timezone.utc).isoformat()
+        reports={n:{"market":KEY,"snapshot_ms":10000000,"status":"ok"} for n in REQUIRED+RESEARCH}
+        reports["market_status"]["updated_at"]=ts(10000)
+        return reports,ts
+    def test_current_reports(self):
+        from watchdog import diagnose
+        reports,_=self.fixtures()
+        r=diagnose(10060,reports)
+        self.assertEqual(r["state"],"reports_current")
+        self.assertFalse(r["eligible_by_cooldown"])
+    def test_stale_data_even_with_old_green_health(self):
+        from watchdog import diagnose
+        reports,_=self.fixtures()
+        r=diagnose(16000,reports)
+        self.assertEqual(r["state"],"degraded")
+        self.assertTrue(r["eligible_by_cooldown"])
+        self.assertEqual(r["source_age_seconds"],6000)
+    def test_missing_and_mismatched_reports(self):
+        from watchdog import diagnose
+        reports,_=self.fixtures()
+        reports["health_report"]=None
+        reports["depth_report"]["snapshot_ms"]-=1
+        r=diagnose(10060,reports)
+        self.assertIn("health_report",r["missing_reports"])
+        self.assertIn("depth_report",r["mismatched_reports"])
+        self.assertEqual(r["state"],"degraded")
+    def test_pending_reservation_and_bad_timestamp(self):
+        from watchdog import diagnose
+        reports,ts=self.fixtures()
+        r=diagnose(15000,reports,{"market":KEY,"reserved_at":ts(14000)})
+        self.assertFalse(r["eligible_by_cooldown"])
+        reports["market_status"]["updated_at"]="bad"
+        self.assertEqual(diagnose(15000,reports)["state"],"invalid_guard_state")
 if __name__=="__main__":
     unittest.main()
