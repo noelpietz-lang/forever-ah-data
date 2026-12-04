@@ -36,3 +36,11 @@ References:
 
 ## Next real evidence
 Inspect next scheduled workflow, not another rapid market fetch. Verify matching source timestamps, actual cache source, historical coverage, and genuine new snapshots before calling any model validated. No artificial historical backfill, guaranteed gains or forced strategy improvements.
+
+## Operational incident — 2026-12-04 01:40 CET
+- Latest market overview fetch published at 01:04:30 CET; its underlying snapshot is 00:18:39 CET (one unique stored snapshot). These are distinct timestamps. Next provider fetch permitted by the hourly guard at 02:04:30 CET, absent a later reservation.
+- Last confirmed full CI: [58 tests passed](https://github.com/noelpietz-lang/forever-ah-data/actions/runs/47235088032). 66 tests are now implemented; GitHub has not returned runs for the latest changes. Eight grouped isolated local checks against exact Git blob hashes of scan_guard.py (4d5182edfa87d947adeef3927fb8547d305400bc) and watchdog.py (32b53748c92c881811341835709bdae4c0b8679c) passed with synthetic fixtures and a stub market constant. This is not a full-suite or live test.
+- Guarded dual cron and wakeup mechanism [2d2f785](https://github.com/noelpietz-lang/forever-ah-data/commit/2d2f78537214ae8c0625f74901866134d3aed0a5) implemented. Wakeup smoke commit [6b95558](https://github.com/noelpietz-lang/forever-ah-data/commit/6b95558ab53e43c045019dde6619dc99a3015230) has no observed push run. No scan reservation file is present. Trigger delivery and full live execution are unverified. Do not retry the pending trigger blindly; no new API request before cooldown expires.
+- Read-only `python3 watchdog.py` now distinguishes stale source data, last fetch age, missing/mismatched reports and reservation cooldown without touching the provider. Tests: [0345e35](https://github.com/noelpietz-lang/forever-ah-data/commit/0345e3582ac8dcebc829bbc545b32f68a7b5e7e8).
+- GitHub documents delayed/dropped schedule events: https://docs.github.com/en/actions/how-tos/troubleshoot-workflows . The connector offers commit-scoped workflow run lookup but no direct dispatch or repository-wide list; lack of returned runs is not proof of no running job.
+- Next: verify current workflow delivery and fresh results when eligible; do not call experimental modules validated until real reports exist. No new provider fetch during this development pass.
