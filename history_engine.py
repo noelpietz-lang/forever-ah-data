@@ -52,6 +52,30 @@ def forecast_test(blocks,field):
         smooth.append(abs(actual-statistics.mean(by_day[day-k] for k in (1,2,3))))
     return {"evaluated_days":len(naive),"baseline_absolute_error":sum(naive),"mean3_absolute_error":sum(smooth)}
 
+def next_day_forecast(blocks,field,snapshot):
+    """Past-only model selection with a walk-forward comparison.
+    Residual envelope is descriptive, not a calibrated prediction interval.
+    """
+    day=snapshot//DAY
+    known={r["day"]:r[field] for r in blocks if r["day"]<day}
+    errors={"last_day":[],"mean3":[]}
+    adaptive=[]; baseline=[]
+    for d,actual in sorted(known.items()):
+        if not all(d-k in known for k in (1,2,3)):continue
+        forecasts={"last_day":known[d-1],"mean3":statistics.mean(known[d-k] for k in (1,2,3))}
+        if len(errors["last_day"])>=3:
+            chosen=min(errors,key=lambda k:(statistics.mean(errors[k]),k!="last_day"))
+            adaptive.append(abs(actual-forecasts[chosen]))
+            baseline.append(abs(actual-forecasts["last_day"]))
+        for k,p in forecasts.items():errors[k].append(abs(actual-p))
+    out={"status":"insufficient_recent_flow","walkforward_days":len(adaptive),"adaptive_absolute_error":sum(adaptive),"baseline_absolute_error":sum(baseline)}
+    if not all(day-k in known for k in (1,2,3)) or len(errors["last_day"])<3:return out
+    chosen=min(errors,key=lambda k:(statistics.mean(errors[k]),k!="last_day"))
+    estimate=known[day-1] if chosen=="last_day" else statistics.mean(known[day-k] for k in (1,2,3))
+    residuals=sorted(errors[chosen])
+    envelope=residuals[max(0,math.ceil(.8*len(residuals))-1)]
+    return {**out,"status":"exploratory_forecast","forecast_day_ms":day*DAY,"model":chosen,"estimated_units":estimate,"descriptive_residual_low":max(0,estimate-envelope),"descriptive_residual_high":estimate+envelope,"historical_residual_days":len(residuals),"warning":"Inferred volume, not target-price demand. Envelope is descriptive, not a probability."}
+
 def daily_prices(detail,snapshot):
     """Provider daily candles: exclude current partial day and duplicate dates."""
     daily=detail.get("daily") or {}
@@ -62,7 +86,7 @@ def daily_prices(detail,snapshot):
         if not isinstance(raw,list) or len(raw)!=len(fields): continue
         row=dict(zip(fields,raw)); t=row["d"]
         if type(t)!=int or t<=0 or t%DAY or t+DAY>snapshot or not positive(row["close"]): continue
-        if not nonnegative(row["hours"]) or row["hours"]>24: continue
+        if not positive(row["hours"]) or row["hours"]>24: continue
         v={"t":t,"close":row["close"],"hours":row["hours"]}
         if t in out and out[t]!=v: raise ValueError("conflicting daily candle")
         out[t]=v
@@ -76,8 +100,8 @@ def evaluate_history(detail,snapshot):
     since=method.get("since")
     if method.get("v")!=2 or type(since)!=int or since<=0:
         return {**coverage,"hours":len(rows),"daily_days":0,"sold":{"evaluated_days":0},"added":{"evaluated_days":0}}
-    blocks=daily_blocks(rows,since)
-    return {**coverage,"hours":len(rows),"daily_days":len(blocks),"sold":forecast_test(blocks,"sold"),"added":forecast_test(blocks,"added")}
+    blocks=[r for r in daily_blocks(rows,since) if r["day"]<snapshot//DAY]
+    return {**coverage,"hours":len(rows),"daily_days":len(blocks),"sold":forecast_test(blocks,"sold"),"added":forecast_test(blocks,"added"),"demand_forecast":next_day_forecast(blocks,"sold",snapshot),"supply_forecast":next_day_forecast(blocks,"added",snapshot)}
 
 def quote_replay(rows,fee_bps=500,deposit=0,budget=1000000):
     """One-unit counterfactual, not a fill simulator. Compare later asks only.
@@ -105,12 +129,17 @@ def quote_replay(rows,fee_bps=500,deposit=0,budget=1000000):
     return {"hypothetical_quote_entries":probes,"later_quote_crossings_not_sales":crossings,"expired_probes":expired,"open_probes":int(position is not None),"realized_profit":None}
 
 def aggregate(reports):
-    out={"items_with_hourly_history":0,"items_with_complete_daily_flow":0,"demand_evaluated_item_days":0,"supply_evaluated_item_days":0,"quote_probes":0,"quote_crossings_not_sales":0,"items_with_daily_price_history":0,"longest_price_history_span_days":0,"demand_mean3_better_items":0,"supply_mean3_better_items":0,"demand_comparable_items":0,"supply_comparable_items":0}
+    out={"items_with_hourly_history":0,"items_with_complete_daily_flow":0,"demand_evaluated_item_days":0,"supply_evaluated_item_days":0,"quote_probes":0,"quote_crossings_not_sales":0,"items_with_daily_price_history":0,"longest_price_history_span_days":0,"demand_mean3_better_items":0,"supply_mean3_better_items":0,"demand_comparable_items":0,"supply_comparable_items":0,"demand_forecastable_items":0,"supply_forecastable_items":0,"demand_walkforward_item_days":0,"supply_walkforward_item_days":0,"demand_adaptive_better_items":0,"supply_adaptive_better_items":0}
     for r in reports:
         out["items_with_hourly_history"]+=bool(r.get("hours"))
         out["items_with_daily_price_history"]+=bool(r.get("price_days"))
         out["longest_price_history_span_days"]=max(out["longest_price_history_span_days"],r.get("price_span_days",0))
         for kind,field in (("demand","sold"),("supply","added")):
+            prediction=r.get(kind+"_forecast",{})
+            out[kind+"_forecastable_items"]+=prediction.get("status")=="exploratory_forecast"
+            out[kind+"_walkforward_item_days"]+=prediction.get("walkforward_days",0)
+            if prediction.get("walkforward_days",0):
+                out[kind+"_adaptive_better_items"]+=prediction["adaptive_absolute_error"]<prediction["baseline_absolute_error"]
             f=r.get(field,{})
             if f.get("evaluated_days",0):
                 out[kind+"_comparable_items"]+=1
