@@ -425,5 +425,33 @@ class RecipeCoverageTests(unittest.TestCase):
         self.assertEqual(counts["missing_both_price_recipes"],1)
         self.assertEqual(counts["distinct_missing_material_ids"],2)
         self.assertEqual(rows,[])
+class ScanGuardTests(unittest.TestCase):
+    def fixtures(self):
+        import datetime
+        ts=lambda n:datetime.datetime.fromtimestamp(n,datetime.timezone.utc).isoformat()
+        return {"market":KEY,"updated_at":ts(10000)},{"market":KEY,"reserved_at":ts(9990)},ts
+    def test_successful_scan_cooldown(self):
+        from scan_guard import decision
+        status,attempt,_=self.fixtures()
+        self.assertEqual(decision(13599,status,attempt),(False,13600))
+        self.assertEqual(decision(13600,status,attempt),(True,13600))
+    def test_failed_attempt_cooldown(self):
+        from scan_guard import decision
+        status,attempt,ts=self.fixtures()
+        attempt["reserved_at"]=ts(12000)
+        self.assertEqual(decision(15659,status,attempt),(False,15660))
+        self.assertEqual(decision(15660,status,attempt),(True,15660))
+    def test_invalid_or_future_timestamp_fails_closed(self):
+        from scan_guard import decision
+        status,attempt,ts=self.fixtures()
+        status["updated_at"]=ts(20000)
+        self.assertFalse(decision(10000,status,attempt)[0])
+        status["updated_at"]="bad"
+        with self.assertRaises(ValueError):decision(10000,status,attempt)
+    def test_wrong_market_rejected(self):
+        from scan_guard import decision
+        status,attempt,_=self.fixtures()
+        attempt["market"]="other"
+        with self.assertRaises(ValueError):decision(20000,status,attempt)
 if __name__=="__main__":
     unittest.main()
