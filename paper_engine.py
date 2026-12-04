@@ -72,7 +72,7 @@ def manual_tsm(unit_cost,target,budget,quantity,deposit_loss,profit_goal=0,fee_b
     """User-supplied costs and budgets only. No imports or automatic execution."""
     if any(type(x)!=int for x in (unit_cost,target,budget,quantity,deposit_loss,profit_goal,fee_bps)) or min(unit_cost,target,quantity)<=0 or min(budget,deposit_loss,profit_goal)<0 or not 0<=fee_bps<10000: raise ValueError("Invalid inputs")
     fee_factor=10000-fee_bps
-    maxbuy=target*fee_factor//10000-deposit_loss-profit_goal
+    maxbuy=min(target*fee_factor//10000-deposit_loss-profit_goal, budget//quantity-deposit_loss)
     minpost=((unit_cost+deposit_loss+profit_goal)*10000+fee_factor-1)//fee_factor
     if maxbuy<unit_cost or minpost>target or quantity*(unit_cost+deposit_loss)>budget:
         return {"status":"not_affordable_or_unprofitable"}
