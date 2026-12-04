@@ -15,6 +15,10 @@ def evaluate(market, data):
     dependencies=Counter()
     rows=[]
     missing=0
+    missing_output=0
+    missing_material=0
+    missing_both=0
+    missing_material_ids=set()
     invalid=0
     non_item=0
     for recipe in data["recipes"]:
@@ -31,19 +35,25 @@ def evaluate(market, data):
                 non_item+=1
                 continue
             cost=0
+            unavailable=set()
             for rid,n in combined.items():
                 options=[p for p in (prices.get(rid),vendor.get(str(rid))) if positive(p)]
-                if not options: break
-                cost+=min(options)*n
-            else:
-                ask=prices.get(product)
-                if positive(ask):
-                    rows.append({"recipe_id":recipe["id"],"product_id":product,"profession":recipe.get("prof"),"cost_at_minimum_quotes":cost,"output_qty":qty,"theoretical_margin_before_deposits":ask*qty*.95-cost})
+                if not options:
+                    unavailable.add(rid)
                     continue
-            missing+=1
+                cost+=min(options)*n
+            ask=prices.get(product)
+            if unavailable or not positive(ask):
+                missing+=1
+                missing_material+=bool(unavailable)
+                missing_output+=not positive(ask)
+                missing_both+=bool(unavailable) and not positive(ask)
+                missing_material_ids.update(unavailable)
+                continue
+            rows.append({"recipe_id":recipe["id"],"product_id":product,"profession":recipe.get("prof"),"cost_at_minimum_quotes":cost,"output_qty":qty,"theoretical_margin_before_deposits":ask*qty*.95-cost})
         except (KeyError,TypeError,ValueError):
             invalid+=1
-    return {"recipes_seen":len(data["recipes"]),"recipes_priced":len(rows),"missing_prices":missing,"invalid_recipes":invalid,"non_item_recipes":non_item,"material_ids":len(dependencies),"positive_theoretical_margins":sum(r["theoretical_margin_before_deposits"]>0 for r in rows)},rows,dependencies
+    return {"recipes_seen":len(data["recipes"]),"recipes_priced":len(rows),"missing_prices":missing,"missing_output_price_recipes":missing_output,"missing_material_price_recipes":missing_material,"missing_both_price_recipes":missing_both,"distinct_missing_material_ids":len(missing_material_ids),"invalid_recipes":invalid,"non_item_recipes":non_item,"material_ids":len(dependencies),"positive_theoretical_margins":sum(r["theoretical_margin_before_deposits"]>0 for r in rows)},rows,dependencies
 
 def load_recipes_with_metadata():
     # Keep fetch timestamp in the envelope: restored cache mtimes are unreliable.
