@@ -108,6 +108,26 @@ class DepthTests(unittest.TestCase):
         self.assertLess(score(1000),score(10))
         self.assertEqual(score(None),0)
 
+    def test_partial_buy_beats_full_reset_without_losing_speculative_alternative(self):
+        c=dict(candidate(),supported_target_proxy=1000,added24=0)
+        d=book()
+        d["book"]=[[100,10,1],[940,90,9],[2000,1,1]]
+        d["method"]={"v":2,"since":T-7*DAY}
+        d["trades"]=[[T-1000,1000,500,500]]
+        r=analyze(c,d,T)
+        s=next(x for x in r["scenarios"] if x["target_copper"]==1000)
+        self.assertEqual(s["hypothetical_units"],10)
+        self.assertEqual(s["cost_copper"],1000)
+        self.assertEqual(s["remaining_units_at_or_below_target_visible"],90)
+        self.assertEqual(s["net_before_lost_deposits"],8500)
+        self.assertEqual(r["speculative_scenario"]["hypothetical_units"],100)
+    def test_fractional_book_quantity_is_invalid(self):
+        d=book();d["book"][0][1]=1.5
+        with self.assertRaises(ValueError): analyze(candidate(),d,T)
+    def test_unknown_book_tail_fails_closed(self):
+        d=book();d.pop("bookMore")
+        r=analyze(dict(candidate(),supported_target_proxy=250),d,T)
+        self.assertFalse(r["speculative_scenario"]["book_complete_to_target"])
 class RotationTests(unittest.TestCase):
     def test_priority_and_limit(self):
         pool=[{"id":i} for i in range(68)]
