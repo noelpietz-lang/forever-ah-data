@@ -9,6 +9,8 @@
   "non_item_recipes": 183,
   "material_ids": 589,
   "positive_theoretical_margins": 628,
+  "materials_with_active_output_exposure": 329,
+  "materials_with_observed_turnover_and_additions": 329,
   "warning": "Theoretical margins at minimum quotes, not executable trades or measured demand.",
   "github_cache_hit": true
 }
