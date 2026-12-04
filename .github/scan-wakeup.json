@@ -1,4 +1,4 @@
 {
-  "requested_at": "2026-12-04T00:49:14Z",
-  "reason": "user_requested_guarded_deferred_scan"
+  "requested_at": "2026-12-04T08:39:56Z",
+  "reason": "overdue_market_scan"
 }
