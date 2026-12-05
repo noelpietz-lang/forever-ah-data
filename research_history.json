@@ -160,5 +160,11 @@
     "items_screened": 7298,
     "candidates_found": 3236,
     "details_checked": 10
+  },
+  {
+    "snapshot_ms": 1796465875000,
+    "items_screened": 7304,
+    "candidates_found": 3242,
+    "details_checked": 10
   }
 ]

@@ -1,13 +1,13 @@
 {
   "market": "eu-2-110",
-  "snapshot_ms": 1796462271000,
+  "snapshot_ms": 1796465875000,
   "status": "experimental_replay",
   "items": 10,
   "scenarios": [
     {
       "start_cash": 1000000,
-      "ending_cash": 161790,
-      "unsold_inventory_cost": 838210,
+      "ending_cash": 40555,
+      "unsold_inventory_cost": 959445,
       "held_deposits": 0,
       "modeled_entries": 8,
       "modeled_sales": 0,
@@ -26,8 +26,8 @@
     },
     {
       "start_cash": 1000000,
-      "ending_cash": 138569,
-      "unsold_inventory_cost": 861431,
+      "ending_cash": 171015,
+      "unsold_inventory_cost": 828985,
       "held_deposits": 0,
       "modeled_entries": 8,
       "modeled_sales": 0,
@@ -46,8 +46,8 @@
     },
     {
       "start_cash": 1000000,
-      "ending_cash": 160961,
-      "unsold_inventory_cost": 838239,
+      "ending_cash": 39751,
+      "unsold_inventory_cost": 959449,
       "held_deposits": 0,
       "modeled_entries": 8,
       "modeled_sales": 0,
@@ -66,8 +66,8 @@
     },
     {
       "start_cash": 1000000,
-      "ending_cash": 137740,
-      "unsold_inventory_cost": 861460,
+      "ending_cash": 170160,
+      "unsold_inventory_cost": 829040,
       "held_deposits": 0,
       "modeled_entries": 8,
       "modeled_sales": 0,
@@ -86,8 +86,8 @@
     },
     {
       "start_cash": 1000000,
-      "ending_cash": 161790,
-      "unsold_inventory_cost": 838210,
+      "ending_cash": 40555,
+      "unsold_inventory_cost": 959445,
       "held_deposits": 0,
       "modeled_entries": 8,
       "modeled_sales": 0,
@@ -106,8 +106,8 @@
     },
     {
       "start_cash": 1000000,
-      "ending_cash": 138569,
-      "unsold_inventory_cost": 861431,
+      "ending_cash": 171015,
+      "unsold_inventory_cost": 828985,
       "held_deposits": 0,
       "modeled_entries": 8,
       "modeled_sales": 0,
@@ -126,8 +126,8 @@
     },
     {
       "start_cash": 1000000,
-      "ending_cash": 160961,
-      "unsold_inventory_cost": 838239,
+      "ending_cash": 39751,
+      "unsold_inventory_cost": 959449,
       "held_deposits": 0,
       "modeled_entries": 8,
       "modeled_sales": 0,
@@ -146,8 +146,8 @@
     },
     {
       "start_cash": 1000000,
-      "ending_cash": 137740,
-      "unsold_inventory_cost": 861460,
+      "ending_cash": 170160,
+      "unsold_inventory_cost": 829040,
       "held_deposits": 0,
       "modeled_entries": 8,
       "modeled_sales": 0,
