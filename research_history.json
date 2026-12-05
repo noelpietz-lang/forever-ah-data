@@ -124,5 +124,11 @@
     "items_screened": 7347,
     "candidates_found": 3622,
     "details_checked": 10
+  },
+  {
+    "snapshot_ms": 1796440668000,
+    "items_screened": 7324,
+    "candidates_found": 3492,
+    "details_checked": 10
   }
 ]
