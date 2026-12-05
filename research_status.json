@@ -1,12 +1,12 @@
 {
   "market": "eu-2-110",
-  "snapshot_ms": 1796440668000,
-  "scenario_count": 29,
+  "snapshot_ms": 1796444266000,
+  "scenario_count": 30,
   "coverage_audit": {
     "target_items": 30,
-    "distinct_snapshots": 22,
-    "distinct_items_reviewed": 143,
-    "items_reviewed_multiple_snapshots": 42,
+    "distinct_snapshots": 23,
+    "distinct_items_reviewed": 150,
+    "items_reviewed_multiple_snapshots": 44,
     "repeated_positive_predeposit_hypotheses": 28,
     "repeated_sample_queue_supported_hypotheses": 25,
     "qualified_items": null,
@@ -14,7 +14,7 @@
     "warning": "Seven-day samples may overlap and legacy reports use older inference. No independent fill, deposit, recurrence profitability or qualification established.",
     "history_reports_unreadable": 0
   },
-  "history_snapshots": 22,
+  "history_snapshots": 23,
   "publication": "aggregate operational metrics only",
   "tsm": "research calculations implemented; stack sizes and deposit unknown; no importable operations",
   "paper": "experimental_replay",
